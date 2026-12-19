@@ -217,18 +217,31 @@ export default function ShiftPage() {
   async function startShift() {
     setLoading(true);
     try {
+      // Trigger runtime permission prompts and start GPS before the API request.
+      // A missing backend route must not prevent Android from asking for GPS.
+      await startShiftContext();
+
       const startedAt = new Date().toISOString();
       const timezoneOffset = new Date().getTimezoneOffset();
       const response = await api.post("/shifts/start", { startedAt, timezoneOffset });
       const id = response.data._id || response.data.id;
       setCurrentShift({ id, startTime: startedAt, isActive: true });
 
-      startShiftContext();
-
       toast({ title: "Turno iniciado" });
     } catch (error: any) {
+      // Do not leave the foreground service or local shift state running when
+      // the remote shift could not be created.
+      try {
+        await stopShiftContext();
+      } catch (cleanupError) {
+        console.error("Error rolling back shift startup:", cleanupError);
+      }
       console.error("Error during startShift:", error);
-      toast({ variant: "destructive", title: "Erro ao iniciar turno", description: error.message || error.response?.data?.message || "Não foi possível iniciar o turno." });
+      const status = error.response?.status;
+      const description = error.response?.data?.message || (status === 404
+        ? "O servidor não encontrou POST /shifts/start. Verifique a URL da API e se essa rota existe no backend."
+        : error.message || "Não foi possível iniciar o turno.");
+      toast({ variant: "destructive", title: "Erro ao iniciar turno", description });
     } finally {
       setLoading(false);
     }
@@ -422,7 +435,7 @@ export default function ShiftPage() {
               ? 'GPS Desativado' 
               : isReactivating 
                 ? 'Reativando GPS...' 
-                : isGpsActive 
+                : isGpsActive && location
                   ? 'GPS Ativo' 
                   : 'Buscando GPS...'}
           </Badge>

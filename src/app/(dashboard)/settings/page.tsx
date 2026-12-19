@@ -1,6 +1,8 @@
 "use client"
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { App } from '@capacitor/app';
+import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -103,6 +105,11 @@ export default function SettingsPage() {
     }
     return true;
   });
+  const [isAndroid, setIsAndroid] = useState(false);
+  const [overlayPermissionGranted, setOverlayPermissionGranted] = useState<boolean | null>(null);
+  const [accessibilityServiceEnabled, setAccessibilityServiceEnabled] = useState<boolean | null>(null);
+  const [refreshingOverlayPermissions, setRefreshingOverlayPermissions] = useState(false);
+  const [permissionAction, setPermissionAction] = useState<'overlay' | 'accessibility' | null>(null);
   const [minRating, setMinRating] = useState<number>(4.85);
   const [minPricePerKm, setMinPricePerKm] = useState<number>(2.20);
   const [minHourlyRate, setMinHourlyRate] = useState<number>(40.00);
@@ -247,6 +254,64 @@ export default function SettingsPage() {
   useEffect(() => {
     fetchSettings();
   }, [fetchSettings]);
+
+  const refreshOverlayPermissions = useCallback(async () => {
+    const android = Capacitor.getPlatform() === 'android';
+    setIsAndroid(android);
+
+    if (!android) {
+      setOverlayPermissionGranted(null);
+      setAccessibilityServiceEnabled(null);
+      setRefreshingOverlayPermissions(false);
+      return;
+    }
+
+    setRefreshingOverlayPermissions(true);
+    try {
+      const [overlayPermission, accessibilityService] = await Promise.all([
+        NativeGps.canDrawOverlays(),
+        NativeGps.isAccessibilityServiceEnabled(),
+      ]);
+      setOverlayPermissionGranted(overlayPermission.granted);
+      setAccessibilityServiceEnabled(accessibilityService.enabled);
+    } catch (error) {
+      console.error('Erro consultando permissões do overlay:', error);
+      setOverlayPermissionGranted(null);
+      setAccessibilityServiceEnabled(null);
+    } finally {
+      setRefreshingOverlayPermissions(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshOverlayPermissions();
+
+    let listener: PluginListenerHandle | undefined;
+    let cancelled = false;
+    App.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) void refreshOverlayPermissions();
+    }).then((handle) => {
+      if (cancelled) void handle.remove();
+      else listener = handle;
+    }).catch((error) => {
+      console.warn('Não foi possível observar o retorno das configurações:', error);
+    });
+
+    const handleWindowFocus = () => void refreshOverlayPermissions();
+    window.addEventListener('focus', handleWindowFocus);
+
+    return () => {
+      cancelled = true;
+      void listener?.remove();
+      window.removeEventListener('focus', handleWindowFocus);
+    };
+  }, [refreshOverlayPermissions]);
+
+  useEffect(() => {
+    NativeGps.setUberOverlayEnabled({ enabled: overlayEnabled }).catch((error) => {
+      console.warn('Não foi possível sincronizar a preferência de overlay:', error);
+    });
+  }, [overlayEnabled]);
 
   // Cálculos locais em tempo real
   const fuelCostPerKm = useMemo(() => {
@@ -497,18 +562,94 @@ export default function SettingsPage() {
     }
   };
 
+  const openOverlayPermissionSettings = async () => {
+    if (!isAndroid) {
+      toast({ title: 'Disponível somente no Android' });
+      return;
+    }
+
+    setPermissionAction('overlay');
+    try {
+      const current = await NativeGps.canDrawOverlays();
+      setOverlayPermissionGranted(current.granted);
+      if (!current.granted) {
+        await NativeGps.requestOverlayPermission();
+      } else {
+        await NativeGps.openOverlaySettings();
+      }
+    } catch (error) {
+      console.error('Erro abrindo permissão de sobreposição:', error);
+      toast({ variant: 'destructive', title: 'Não foi possível abrir a permissão de sobreposição' });
+    } finally {
+      setPermissionAction(null);
+    }
+  };
+
+  const openAccessibilitySettings = async () => {
+    if (!isAndroid) {
+      toast({ title: 'Disponível somente no Android' });
+      return;
+    }
+
+    setPermissionAction('accessibility');
+    try {
+      await NativeGps.openAccessibilitySettings();
+    } catch (error) {
+      console.error('Erro abrindo configurações de acessibilidade:', error);
+      toast({ variant: 'destructive', title: 'Não foi possível abrir as configurações de acessibilidade' });
+    } finally {
+      setPermissionAction(null);
+    }
+  };
+
   // Ativação / Desativação do Overlay
-  const handleToggleOverlay = (val: boolean) => {
+  const handleToggleOverlay = async (val: boolean) => {
     setOverlayEnabled(val);
     if (typeof window !== 'undefined') {
       localStorage.setItem('nocorre_overlay_enabled', String(val));
     }
+
+    try {
+      await NativeGps.setUberOverlayEnabled({ enabled: val });
+      if (val && isAndroid) {
+        const permission = await NativeGps.canDrawOverlays();
+        setOverlayPermissionGranted(permission.granted);
+        if (!permission.granted) {
+          await NativeGps.requestOverlayPermission();
+          return;
+        }
+      }
+    } catch (error) {
+      console.error('Erro atualizando overlay:', error);
+      toast({ variant: 'destructive', title: 'Não foi possível atualizar o overlay' });
+      return;
+    }
+
     toast({
       title: val ? 'Overlay ativado' : 'Overlay desativado',
       description: val 
-        ? 'A bolha de rentabilidade aparecerá automaticamente nas corridas da Uber.' 
-        : 'O overlay foi pausado e não será exibido sobre a Uber.',
+        ? 'O recurso está habilitado. Confira as permissões do Android abaixo para exibi-lo nas corridas.'
+        : 'O overlay foi desativado e não será exibido sobre a Uber.',
     });
+  };
+
+  const overlayReady = Boolean(
+    isAndroid && overlayEnabled && overlayPermissionGranted && accessibilityServiceEnabled
+  );
+  const overlayStatusText = !overlayEnabled
+    ? 'Desativado no NoCorre'
+    : !isAndroid
+      ? 'Disponível somente no Android'
+      : refreshingOverlayPermissions
+        ? 'Consultando permissões...'
+        : overlayReady
+          ? 'Pronto para exibir nas corridas'
+          : 'Permissões pendentes';
+
+  const permissionLabel = (granted: boolean | null) => {
+    if (!isAndroid) return 'Android';
+    if (refreshingOverlayPermissions || granted === null) return 'Verificando';
+    return granted ? 'Concedida' : 'Necessária';
   };
 
   if (loading) {
@@ -937,12 +1078,12 @@ export default function SettingsPage() {
               <div className="flex items-center gap-2 text-foreground font-medium">
                 <span className={cn(
                   "w-2 h-2 rounded-full",
-                  overlayEnabled ? "bg-emerald-400 animate-pulse" : "bg-muted-foreground"
+                  overlayReady ? "bg-emerald-400" : overlayEnabled ? "bg-amber-400" : "bg-muted-foreground"
                 )} />
-                Status: {overlayEnabled ? 'Ativo e monitorando' : 'Desativado'}
+                Status: {overlayStatusText}
               </div>
               <p className="text-[11px] leading-relaxed">
-                Quando ativo, lê os dados de destino, distância e valor da corrida e exibe o lucro líquido descontando o seu custo de R$ {totalCalculatedCostPerKm.toFixed(2)}/km.
+                O NoCorre só exibe os dados da corrida quando o recurso está habilitado e as permissões abaixo estão concedidas. Custo atual: R$ {totalCalculatedCostPerKm.toFixed(2)}/km.
               </p>
             </div>
           </Card>
@@ -955,25 +1096,45 @@ export default function SettingsPage() {
             </div>
 
             <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between p-3 rounded-xl bg-secondary/30 border border-border/40">
+              <button
+                type="button"
+                onClick={openOverlayPermissionSettings}
+                disabled={permissionAction !== null || refreshingOverlayPermissions}
+                className="w-full flex items-center justify-between gap-3 p-3 rounded-xl bg-secondary/30 border border-border/40 text-left disabled:opacity-60"
+              >
                 <div>
                   <p className="font-bold text-foreground">Sobreposição de Tela</p>
-                  <p className="text-[10px] text-muted-foreground">Permite exibir o card sobre a Uber</p>
+                  <p className="text-[10px] text-muted-foreground">Toque para abrir a permissão do Android</p>
                 </div>
-                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                  Concedida
+                <span className={cn(
+                  "shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border",
+                  overlayPermissionGranted
+                    ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
+                    : "text-amber-400 bg-amber-500/10 border-amber-500/20"
+                )}>
+                  {permissionAction === 'overlay' ? 'Abrindo...' : permissionLabel(overlayPermissionGranted)}
                 </span>
-              </div>
+              </button>
 
-              <div className="flex items-center justify-between p-3 rounded-xl bg-secondary/30 border border-border/40">
+              <button
+                type="button"
+                onClick={openAccessibilitySettings}
+                disabled={permissionAction !== null || refreshingOverlayPermissions}
+                className="w-full flex items-center justify-between gap-3 p-3 rounded-xl bg-secondary/30 border border-border/40 text-left disabled:opacity-60"
+              >
                 <div>
                   <p className="font-bold text-foreground">Serviço de Acessibilidade</p>
-                  <p className="text-[10px] text-muted-foreground">Lê detalhes da rota e valor do card Uber</p>
+                  <p className="text-[10px] text-muted-foreground">Toque para conferir ou ativar em Acessibilidade</p>
                 </div>
-                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                  Configurado
+                <span className={cn(
+                  "shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border",
+                  accessibilityServiceEnabled
+                    ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
+                    : "text-amber-400 bg-amber-500/10 border-amber-500/20"
+                )}>
+                  {permissionAction === 'accessibility' ? 'Abrindo...' : permissionLabel(accessibilityServiceEnabled)}
                 </span>
-              </div>
+              </button>
             </div>
           </Card>
 

@@ -118,6 +118,10 @@ export const ShiftProvider = ({ children }: { children: React.ReactNode }) => {
   }, [shiftDistance, totalPausedKm, isPaused]);
 
   const startShift = useCallback(async () => {
+    // Ask for the Android permissions and start the location service while the
+    // user is still in the foreground, before depending on the remote API.
+    await startGps();
+
     try {
       await NativeGps.clearGpsLog();
       await NativeGps.setShiftState({
@@ -132,7 +136,6 @@ export const ShiftProvider = ({ children }: { children: React.ReactNode }) => {
       console.error("Error saving initial shift state", e);
     }
     await resetAccumulatedDistance();
-    await startGps();
     setIsShiftActive(true);
     setIsPaused(false);
     setTotalPausedKm(0);

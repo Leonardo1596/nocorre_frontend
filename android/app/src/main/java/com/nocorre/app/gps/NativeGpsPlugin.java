@@ -2,6 +2,7 @@ package com.nocorre.app.gps;
 
 import android.Manifest;
 import android.content.Context;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.location.Location;
 import android.os.Build;
@@ -36,6 +37,7 @@ import android.content.IntentFilter;
 import org.json.JSONObject;
 
 import com.nocorre.app.UberOverlayService;
+import com.nocorre.app.UberAccessibilityService;
 import com.nocorre.app.OverlayService;
 import com.nocorre.app.VehicleCostHelper;
 
@@ -68,6 +70,8 @@ public class NativeGpsPlugin extends Plugin {
 
     private static final String TAG =
             "NativeGpsPlugin";
+    private static final String OVERLAY_PREFS = "overlay_settings";
+    private static final String KEY_UBER_OVERLAY_ENABLED = "uber_overlay_enabled";
 
 
     private LocationRepository locationRepository;
@@ -132,6 +136,14 @@ public class NativeGpsPlugin extends Plugin {
                 true
         );
 
+        boolean overlayEnabled = context
+                .getSharedPreferences(OVERLAY_PREFS, Context.MODE_PRIVATE)
+                .getBoolean(KEY_UBER_OVERLAY_ENABLED, true);
+        if (!overlayEnabled || !Settings.canDrawOverlays(context)) {
+            Log.d(TAG, "Overlay de corrida desativado ou sem permissão; não será exibido.");
+            return;
+        }
+
         try {
 
     Intent overlayIntent =
@@ -174,10 +186,18 @@ public class NativeGpsPlugin extends Plugin {
 IntentFilter filter =
         new IntentFilter("UBER_NEW_TRIP");
 
-getContext().registerReceiver(
-        uberTripReceiver,
-        filter
-);
+if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    getContext().registerReceiver(
+            uberTripReceiver,
+            filter,
+            Context.RECEIVER_NOT_EXPORTED
+    );
+} else {
+    getContext().registerReceiver(
+            uberTripReceiver,
+            filter
+    );
+}
 
         locationObserver = location -> {
 
@@ -274,13 +294,23 @@ getContext().registerReceiver(
             requestPermissionForAlias(
                     "notifications",
                     call,
-                    "permissionCallback"
+                    "notificationPermissionCallback"
             );
 
             return;
         }
 
 
+        startGpsService(call);
+    }
+
+    /**
+     * A denied notification permission must not prevent a location foreground
+     * service from starting. Android still allows foreground services without
+     * POST_NOTIFICATIONS; the user can manage the service from system UI.
+     */
+    @PermissionCallback
+    private void notificationPermissionCallback(PluginCall call) {
         startGpsService(call);
     }
 
@@ -862,6 +892,84 @@ public void stopGps(
 
     }
 
+    @PluginMethod
+    public void isAccessibilityServiceEnabled(PluginCall call) {
+        boolean enabled = false;
+        String enabledServices = Settings.Secure.getString(
+                getContext().getContentResolver(),
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        );
+
+        if (enabledServices != null) {
+            String expectedPackage = getContext().getPackageName();
+            String expectedClass = UberAccessibilityService.class.getName();
+            for (String service : enabledServices.split(":")) {
+                ComponentName component = ComponentName.unflattenFromString(service);
+                if (component != null
+                        && expectedPackage.equals(component.getPackageName())
+                        && expectedClass.equals(component.getClassName())) {
+                    enabled = true;
+                    break;
+                }
+            }
+        }
+
+        JSObject result = new JSObject();
+        result.put("enabled", enabled);
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void openAccessibilitySettings(PluginCall call) {
+        try {
+            Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Não foi possível abrir as configurações de acessibilidade", error);
+        }
+    }
+
+    @PluginMethod
+    public void setUberOverlayEnabled(PluginCall call) {
+        boolean enabled = call.getBoolean("enabled", true);
+        getContext().getSharedPreferences(OVERLAY_PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_UBER_OVERLAY_ENABLED, enabled)
+                .apply();
+
+        if (!enabled) {
+            getContext().stopService(new Intent(getContext(), UberOverlayService.class));
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void openOverlaySettings(PluginCall call) {
+        Intent intent = new Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:" + getContext().getPackageName())
+        );
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception overlaySettingsError) {
+            Intent appDetailsIntent = new Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getContext().getPackageName())
+            );
+            appDetailsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                getContext().startActivity(appDetailsIntent);
+                call.resolve();
+            } catch (Exception appDetailsError) {
+                call.reject("Não foi possível abrir as configurações de sobreposição", overlaySettingsError);
+            }
+        }
+    }
+
 
 
 
@@ -915,8 +1023,21 @@ public void stopGps(
         );
 
 
-        getContext()
-                .startActivity(intent);
+        try {
+            getContext().startActivity(intent);
+        } catch (Exception overlaySettingsError) {
+            Intent appDetailsIntent = new Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getContext().getPackageName())
+            );
+            appDetailsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                getContext().startActivity(appDetailsIntent);
+            } catch (Exception appDetailsError) {
+                call.reject("Não foi possível abrir a permissão de sobreposição", overlaySettingsError);
+                return;
+            }
+        }
 
 
 

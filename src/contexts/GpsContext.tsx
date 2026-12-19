@@ -197,19 +197,24 @@ export const GpsProvider = ({ children }: { children: React.ReactNode }) => {
    * Iniciar GPS explicitamente
    */
   const startGps = useCallback(async () => {
-    desiredGpsActive.current = true;
-    if (typeof window !== "undefined") {
-      localStorage.setItem(DESIRED_GPS_KEY, "true");
-    }
-
     try {
+      setLocation(null);
       await NativeGps.startGps();
+      desiredGpsActive.current = true;
+      if (typeof window !== "undefined") {
+        localStorage.setItem(DESIRED_GPS_KEY, "true");
+      }
       setIsGpsActive(true);
       lastLocationTime.current = Date.now();
       console.log("GPS service started via context");
     } catch (e) {
+      desiredGpsActive.current = false;
+      if (typeof window !== "undefined") {
+        localStorage.removeItem(DESIRED_GPS_KEY);
+      }
       console.error("Error starting GPS service via context", e);
       setIsGpsActive(false);
+      throw e;
     }
   }, []);
 

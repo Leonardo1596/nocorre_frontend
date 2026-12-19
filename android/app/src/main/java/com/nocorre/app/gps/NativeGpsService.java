@@ -9,6 +9,7 @@ import android.location.Location;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
@@ -46,13 +47,14 @@ public static NativeGpsService getInstance() {
 
     private FusedLocationProviderClient fusedLocationClient;
     private LocationCallback locationCallback;
+    private PowerManager.WakeLock wakeLock;
 
     private static final String CHANNEL_ID = "GpsServiceChannel";
     private static final int NOTIFICATION_ID = 1;
     private static final String PREFS_NAME = "gps_state";
     private static final String KEY_DISTANCE = "distance";
-    private static final float ACCURACY_THRESHOLD_METERS = 20.0f; // Ignore locations with accuracy > 20m
-    private static final float SPEED_THRESHOLD_MPS = 0.5f;      // Ignore locations if speed is < 0.5 m/s (1.8 km/h)
+    private static final float ACCURACY_THRESHOLD_METERS = 50.0f;
+    private static final float SPEED_THRESHOLD_MPS = 0.5f;
 
     private LocationRepository locationRepository;
 
@@ -69,6 +71,16 @@ public static NativeGpsService getInstance() {
 
         fusedLocationClient =
             LocationServices.getFusedLocationProviderClient(this);
+
+        PowerManager powerManager =
+            (PowerManager) getSystemService(POWER_SERVICE);
+        if (powerManager != null) {
+            wakeLock = powerManager.newWakeLock(
+                PowerManager.PARTIAL_WAKE_LOCK,
+                "NoCorre:NativeGpsService"
+            );
+            wakeLock.setReferenceCounted(false);
+        }
 
         locationRepository =
             LocationRepository.getInstance();
@@ -121,9 +133,14 @@ Log.d(TAG,
 
         startForeground(NOTIFICATION_ID, notification);
 
+        acquireWakeLock();
+
         startLocationUpdates();
 
-        return START_NOT_STICKY;
+        // A location foreground service represents an active shift and should
+        // be recreated if Android reclaims its process. An explicit stop still
+        // returns START_NOT_STICKY above.
+        return START_STICKY;
     }
 
     private void createLocationCallback() {
@@ -143,19 +160,6 @@ Log.d(TAG,
                         locationResult.getLocations()) {
 
                     if (location != null) {
-
-                        // FILTER: Check if the location accuracy is within the threshold
-                        if (location.getAccuracy() > ACCURACY_THRESHOLD_METERS) {
-                            Log.d(TAG, "GPS FILTER | Accuracy too low: " + location.getAccuracy() + "m. Ignoring.");
-                            continue; // Skip this location
-                        }
-
-                        // FILTER: Check if the speed is above the threshold
-                        if (location.getSpeed() < SPEED_THRESHOLD_MPS) {
-                            Log.d(TAG, "GPS FILTER | Speed too low: " + location.getSpeed() + "m/s. Ignoring.");
-                            continue; // Skip this location
-                        }
-
                         Log.d(
                             TAG,
                             "GPS UPDATE | " +
@@ -166,13 +170,28 @@ Log.d(TAG,
                             " | Time=" + System.currentTimeMillis()
                         );
 
-                        // Calcula distância acumulada
-if (lastLocation != null) {
+                        // Always publish a GPS fix, including while stationary.
+                        // Speed and accuracy filters apply only to distance so
+                        // the UI can show the initial fix without counting drift.
+if (location.getAccuracy() <= ACCURACY_THRESHOLD_METERS &&
+        location.getSpeed() >= SPEED_THRESHOLD_MPS && lastLocation != null &&
+        lastLocation.getAccuracy() <= ACCURACY_THRESHOLD_METERS) {
 
     float distance = lastLocation.distanceTo(location);
 
     // Ignora saltos absurdos do GPS
-    if (distance > 0 && distance < 100) {
+    long elapsedMillis = Math.max(
+            500L,
+            location.getTime() - lastLocation.getTime()
+    );
+    float maxPlausibleDistance = Math.max(
+            100.0f,
+            (location.getSpeed() * elapsedMillis / 1000.0f * 2.0f)
+                    + location.getAccuracy()
+                    + lastLocation.getAccuracy()
+    );
+
+    if (distance > 0 && distance < maxPlausibleDistance) {
 
     accumulatedDistanceMeters += distance;
 
@@ -185,7 +204,9 @@ if (lastLocation != null) {
 }
 }
 
-lastLocation = location;
+if (location.getAccuracy() <= ACCURACY_THRESHOLD_METERS) {
+    lastLocation = location;
+}
 
 Log.d(
     TAG,
@@ -268,7 +289,7 @@ try {
                 500
             )
                 .setMinUpdateIntervalMillis(500)
-                .setWaitForAccurateLocation(true)
+                .setWaitForAccurateLocation(false)
                 .build();
 
         try {
@@ -278,7 +299,11 @@ try {
                     locationRequest,
                     locationCallback,
                     Looper.getMainLooper()
-                );
+                )
+                .addOnFailureListener(error -> {
+                    Log.e(TAG, "Falha ao solicitar atualizações de localização", error);
+                    stopLocationUpdates();
+                });
 
             Log.d(
                 TAG,
@@ -298,6 +323,7 @@ try {
     public void stopLocationUpdates() {
         Log.d(TAG, "stopLocationUpdates");
         isRunning = false;
+        releaseWakeLock();
 
         if (fusedLocationClient != null && locationCallback != null) {
             try {
@@ -328,6 +354,7 @@ try {
     public void onDestroy() {
         Log.d(TAG, "onDestroy");
         isRunning = false;
+        releaseWakeLock();
 
         if (fusedLocationClient != null && locationCallback != null) {
             try {
@@ -353,6 +380,20 @@ try {
 
         instance = null;
         super.onDestroy();
+    }
+
+    private void acquireWakeLock() {
+        if (wakeLock != null && !wakeLock.isHeld()) {
+            wakeLock.acquire();
+            Log.d(TAG, "Wake lock adquirido para manter o GPS ativo com a tela apagada");
+        }
+    }
+
+    private void releaseWakeLock() {
+        if (wakeLock != null && wakeLock.isHeld()) {
+            wakeLock.release();
+            Log.d(TAG, "Wake lock liberado");
+        }
     }
 
     @Nullable
