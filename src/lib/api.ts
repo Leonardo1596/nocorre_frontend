@@ -19,6 +19,19 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
+      const requestUrl = error.config?.url || '';
+      const isAccountDeletionRequest =
+        error.config?.method?.toLowerCase() === 'delete' &&
+        /(?:^|\/)auth\/account\/?(?:\?.*)?$/.test(requestUrl);
+      const isIncorrectDeletionPassword =
+        isAccountDeletionRequest && error.response?.data?.message === 'Invalid password';
+
+      // This endpoint also uses 401 for an incorrect password. Keep the
+      // session active so the dialog can show the error and allow a retry.
+      if (isIncorrectDeletionPassword) {
+        return Promise.reject(error);
+      }
+
       if (typeof window !== 'undefined') {
         localStorage.removeItem('nocorre_token');
         window.location.href = '/login';

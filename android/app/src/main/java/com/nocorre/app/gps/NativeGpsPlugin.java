@@ -946,6 +946,26 @@ public void stopGps(
     }
 
     @PluginMethod
+    public void clearAccountLocalData(PluginCall call) {
+        try {
+            getContext()
+                    .getSharedPreferences("nocorre_vehicle_prefs", Context.MODE_PRIVATE)
+                    .edit()
+                    .clear()
+                    .apply();
+            getContext()
+                    .getSharedPreferences(OVERLAY_PREFS, Context.MODE_PRIVATE)
+                    .edit()
+                    .clear()
+                    .apply();
+            call.resolve();
+        } catch (Exception e) {
+            Log.e(TAG, "Erro limpando dados locais nativos da conta", e);
+            call.reject("Não foi possível limpar os dados locais nativos", e);
+        }
+    }
+
+    @PluginMethod
     public void openOverlaySettings(PluginCall call) {
         Intent intent = new Intent(
                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,

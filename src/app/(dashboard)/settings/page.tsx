@@ -127,6 +127,7 @@ export default function SettingsPage() {
   const [pendingVehicleType, setPendingVehicleType] = useState<VehicleType | null>(null);
   const [isDeleteAccountDialogOpen, setIsDeleteAccountDialogOpen] = useState(false);
   const [deleteAccountPassword, setDeleteAccountPassword] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   // Sincroniza com NativeGps (Android Overlay)
   const syncToNative = useCallback((costPerKm: number) => {
@@ -635,17 +636,48 @@ export default function SettingsPage() {
     });
   };
 
-  const handleDeleteAccountRequest = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleDeleteAccountRequest = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!deleteAccountPassword) return;
+    if (!deleteAccountPassword || deletingAccount) return;
 
-    // The account deletion endpoint will be connected when backend support exists.
-    setDeleteAccountPassword('');
-    setIsDeleteAccountDialogOpen(false);
-    toast({
-      title: 'Exclusão ainda indisponível',
-      description: 'A tela está pronta, mas a solicitação só poderá ser concluída quando o backend implementar a exclusão de conta.',
-    });
+    setDeletingAccount(true);
+    try {
+      await api.delete('/auth/account', {
+        data: { password: deleteAccountPassword },
+      });
+
+      await Promise.allSettled([
+        NativeGps.stopGps(),
+        NativeGps.resetDistance(),
+        NativeGps.clearShiftState(),
+        NativeGps.clearGpsLog(),
+        NativeGps.clearAccountLocalData(),
+        NativeGps.hideOverlay(),
+        NativeGps.hideUberOverlay(),
+      ]);
+
+      localStorage.clear();
+      sessionStorage.clear();
+      setDeleteAccountPassword('');
+      setIsDeleteAccountDialogOpen(false);
+      logout();
+      window.location.replace('/login');
+    } catch (error: any) {
+      const responseMessage = error?.response?.data?.message;
+      const isIncorrectPassword =
+        error?.response?.status === 401 && responseMessage === 'Invalid password';
+
+      setDeleteAccountPassword('');
+      toast({
+        variant: 'destructive',
+        title: isIncorrectPassword ? 'Senha incorreta' : 'Não foi possível excluir a conta',
+        description: isIncorrectPassword
+          ? 'Confira sua senha atual e tente novamente.'
+          : responseMessage || 'Tente novamente em instantes.',
+      });
+    } finally {
+      setDeletingAccount(false);
+    }
   };
 
   const overlayReady = Boolean(
@@ -1289,7 +1321,7 @@ export default function SettingsPage() {
             <div>
               <h3 className="text-xs font-bold text-destructive uppercase tracking-widest">Excluir conta</h3>
               <p className="mt-1 text-xs text-muted-foreground">
-                A exclusão remove a conta e os dados associados. Esta opção ainda aguarda integração com o backend.
+                A exclusão remove permanentemente sua conta e os dados associados.
               </p>
             </div>
             <Button
@@ -1441,6 +1473,7 @@ export default function SettingsPage() {
       <Dialog
         open={isDeleteAccountDialogOpen}
         onOpenChange={(open) => {
+          if (deletingAccount) return;
           setIsDeleteAccountDialogOpen(open);
           if (!open) setDeleteAccountPassword('');
         }}
@@ -1452,7 +1485,7 @@ export default function SettingsPage() {
               Confirmar exclusão da conta
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground pt-1.5">
-              Esta ação é permanente. Digite sua senha para confirmar que deseja solicitar a exclusão da conta NoCorre.
+              Esta ação é permanente. Digite sua senha atual para excluir sua conta NoCorre.
             </DialogDescription>
           </DialogHeader>
 
@@ -1469,21 +1502,18 @@ export default function SettingsPage() {
                 onChange={(event) => setDeleteAccountPassword(event.target.value)}
                 placeholder="Digite sua senha"
                 className="h-11 rounded-xl bg-secondary/40 border-border/80"
+                disabled={deletingAccount}
                 required
               />
             </div>
 
-            <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-[0.6875rem] leading-relaxed text-muted-foreground">
-              A exclusão ainda não está conectada ao backend. Nenhuma conta será removida e a senha não será enviada nem validada nesta versão.
-            </div>
-
             <DialogFooter className="pt-1 gap-2 sm:gap-0">
-              <Button type="button" variant="ghost" onClick={() => setIsDeleteAccountDialogOpen(false)} className="rounded-xl">
+              <Button type="button" variant="ghost" onClick={() => setIsDeleteAccountDialogOpen(false)} disabled={deletingAccount} className="rounded-xl">
                 Cancelar
               </Button>
-              <Button type="submit" variant="destructive" disabled={!deleteAccountPassword} className="rounded-xl gap-2">
-                <Trash2 className="w-4 h-4" />
-                Confirmar solicitação
+              <Button type="submit" variant="destructive" disabled={!deleteAccountPassword || deletingAccount} className="rounded-xl gap-2">
+                {deletingAccount ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                {deletingAccount ? 'Excluindo conta...' : 'Excluir conta'}
               </Button>
             </DialogFooter>
           </form>

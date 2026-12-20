@@ -57,6 +57,7 @@ export interface NativeGpsPlugin {
   }>;
   openAccessibilitySettings(): Promise<void>;
   setUberOverlayEnabled(options: { enabled: boolean }): Promise<void>;
+  clearAccountLocalData(): Promise<void>;
   openOverlaySettings(): Promise<void>;
   requestOverlayPermission(): Promise<{
     granted: boolean;
@@ -206,6 +207,8 @@ export class NativeGpsWeb extends WebPlugin implements NativeGpsPlugin {
   async openAccessibilitySettings(): Promise<void> {}
 
   async setUberOverlayEnabled(_options: { enabled: boolean }): Promise<void> {}
+
+  async clearAccountLocalData(): Promise<void> {}
 
   async openOverlaySettings(): Promise<void> {}
 
