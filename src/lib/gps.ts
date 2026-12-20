@@ -69,6 +69,7 @@ export interface NativeGpsPlugin {
   hideUberOverlay(): Promise<void>;
   showOverlay(): Promise<void>;
   hideOverlay(): Promise<void>;
+  isOverlayActive(): Promise<{ active: boolean }>;
 
   addListener(
     eventName: "locationUpdate",
@@ -236,6 +237,10 @@ export class NativeGpsWeb extends WebPlugin implements NativeGpsPlugin {
   async showOverlay(): Promise<void> {}
 
   async hideOverlay(): Promise<void> {}
+
+  async isOverlayActive(): Promise<{ active: boolean }> {
+    return { active: false };
+  }
 
   private calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
     const R = 6371000;

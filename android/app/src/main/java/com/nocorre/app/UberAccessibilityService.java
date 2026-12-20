@@ -3,6 +3,7 @@ package com.nocorre.app;
 import android.accessibilityservice.AccessibilityService;
 import android.content.Intent;
 import android.util.Log;
+import android.view.accessibility.AccessibilityWindowInfo;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
@@ -43,51 +44,56 @@ public class UberAccessibilityService extends AccessibilityService {
 
 
 
-        CharSequence packageName =
-                event.getPackageName();
-
-
-
-        if(packageName == null) {
-            return;
-        }
-
-
-
-        if(!UBER_PACKAGE.contentEquals(packageName)) {
-            return;
-        }
-
-
 if (
         event.getEventType() != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
         &&
         event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+        &&
+        event.getEventType() != AccessibilityEvent.TYPE_WINDOWS_CHANGED
 ) {
     return;
 }
 
+        List<String> texts = new ArrayList<>();
+        boolean foundUberWindow = false;
 
-        AccessibilityNodeInfo root =
-                getRootInActiveWindow();
+        // The Uber offer may be an overlay while the launcher or another app
+        // remains the active window. Read every accessible window and select
+        // Uber's window instead of assuming the active root belongs to Uber.
+        try {
+            List<AccessibilityWindowInfo> windows = getWindows();
+            if (windows != null) {
+                for (AccessibilityWindowInfo window : windows) {
+                    if (window == null) continue;
 
+                    AccessibilityNodeInfo root = window.getRoot();
+                    if (root == null) continue;
 
-
-        if(root == null) {
-            return;
+                    CharSequence rootPackage = root.getPackageName();
+                    if (rootPackage != null && UBER_PACKAGE.contentEquals(rootPackage)) {
+                        foundUberWindow = true;
+                        collectTexts(root, texts);
+                    }
+                }
+            }
+        } catch (Exception error) {
+            Log.w(TAG, "Não foi possível inspecionar todas as janelas acessíveis", error);
         }
 
+        // Some Android builds expose the originating Uber node before the
+        // corresponding window is listed by getWindows().
+        CharSequence eventPackage = event.getPackageName();
+        if (!foundUberWindow && eventPackage != null && UBER_PACKAGE.contentEquals(eventPackage)) {
+            AccessibilityNodeInfo source = event.getSource();
+            if (source != null) {
+                collectTexts(source, texts);
+                foundUberWindow = !texts.isEmpty();
+            }
+        }
 
-
-        List<String> texts =
-                new ArrayList<>();
-
-
-
-        collectTexts(
-                root,
-                texts
-        );
+        if (!foundUberWindow || texts.isEmpty()) {
+            return;
+        }
 
 
 

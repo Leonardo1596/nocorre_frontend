@@ -82,6 +82,9 @@ public class UberOverlayService extends Service {
             // Posiciona no topo, centralizado horizontalmente
             params.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
             params.y = dpToPx(55);
+            int availableWidth = Math.max(dpToPx(240), getResources().getDisplayMetrics().widthPixels - dpToPx(32));
+            params.width = Math.min(dpToPx(420), availableWidth);
+            params.height = WindowManager.LayoutParams.WRAP_CONTENT;
 
             windowManager.addView(overlayView, params);
 
@@ -99,6 +102,13 @@ public class UberOverlayService extends Service {
             return START_NOT_STICKY;
         }
 
+        if ("HIDE_OVERLAY".equals(intent.getAction())) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
+        handler.removeCallbacks(hideRunnable);
+
         String tripJson = intent.getStringExtra("trip");
 
         if (tripJson != null) {
@@ -106,7 +116,6 @@ public class UberOverlayService extends Service {
                 JSONObject trip = new JSONObject(tripJson);
                 updateUberTrip(trip);
 
-                handler.removeCallbacks(hideRunnable);
                 handler.postDelayed(hideRunnable, 20000); // 20 segundos
 
             } catch (Exception e) {

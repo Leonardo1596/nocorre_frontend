@@ -71,7 +71,7 @@ export default function RegisterPage() {
       <div className="absolute top-1/4 -right-20 w-80 h-80 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-1/4 -left-20 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="w-full max-w-sm space-y-6 relative z-10 animate-in fade-in slide-in-from-bottom-3 duration-500">
+      <div className="w-full max-w-sm sm:max-w-md lg:max-w-lg space-y-6 relative z-10 animate-in fade-in slide-in-from-bottom-3 duration-500">
         {/* Brand header */}
         <div className="text-center space-y-3">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-primary to-emerald-400 p-[2px] shadow-lg shadow-primary/20 mx-auto">
@@ -108,7 +108,7 @@ export default function RegisterPage() {
                     {...register('name')} 
                   />
                 </div>
-                {errors.name && <p className="text-[11px] text-destructive font-medium">{errors.name.message as string}</p>}
+                {errors.name && <p className="text-[0.6875rem] text-destructive font-medium">{errors.name.message as string}</p>}
               </div>
 
               <div className="space-y-1.5">
@@ -125,7 +125,7 @@ export default function RegisterPage() {
                     {...register('email')} 
                   />
                 </div>
-                {errors.email && <p className="text-[11px] text-destructive font-medium">{errors.email.message as string}</p>}
+                {errors.email && <p className="text-[0.6875rem] text-destructive font-medium">{errors.email.message as string}</p>}
               </div>
 
               <div className="space-y-1.5">
@@ -142,7 +142,7 @@ export default function RegisterPage() {
                     {...register('password')} 
                   />
                 </div>
-                {errors.password && <p className="text-[11px] text-destructive font-medium">{errors.password.message as string}</p>}
+                {errors.password && <p className="text-[0.6875rem] text-destructive font-medium">{errors.password.message as string}</p>}
               </div>
 
               {/* Seletor de Tipo de Veículo */}

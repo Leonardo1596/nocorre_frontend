@@ -62,10 +62,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <GpsProvider>
       <ShiftProvider>
         <AppProvider>
-          <div className="min-h-screen bg-background flex flex-col pb-24 text-foreground selection:bg-primary/20">
+          <div className="min-h-screen bg-background flex flex-col pb-24 lg:pb-28 text-foreground selection:bg-primary/20">
             {/* Top Bar */}
             <header className="sticky top-0 z-40 w-full glass-dock border-x-0 border-t-0 px-4 sm:px-6 py-3 transition-all">
-              <div className="max-w-md mx-auto flex items-center justify-between">
+              <div className="w-full max-w-md md:max-w-3xl lg:max-w-5xl xl:max-w-7xl mx-auto flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-primary/10 border border-primary/20 text-primary">
                     <span className="font-headline font-black text-sm tracking-tight">NC</span>
@@ -78,7 +78,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     <h1 className="font-headline font-black text-lg tracking-tight leading-none text-foreground flex items-center gap-1.5">
                       NoCorre
                     </h1>
-                    <p className="text-[10px] text-muted-foreground font-medium tracking-wide">Inteligência no Volante</p>
+                    <p className="text-[0.625rem] text-muted-foreground font-medium tracking-wide">Inteligência no Volante</p>
                   </div>
                 </div>
 
@@ -102,7 +102,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
             {/* Bottom Dock Navigation */}
             <div className="fixed bottom-0 left-0 right-0 z-50 p-2 sm:p-3 pointer-events-none">
-              <nav className="max-w-md mx-auto glass-dock rounded-3xl p-1.5 shadow-2xl pointer-events-auto flex items-center justify-around">
+              <nav className="w-full max-w-md md:max-w-2xl lg:max-w-3xl mx-auto glass-dock rounded-3xl p-1.5 shadow-2xl pointer-events-auto flex items-center justify-around">
                 {navItems.map((item) => {
                   const isActive = pathname === item.href;
                   return (
@@ -110,7 +110,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                       key={item.href} 
                       href={item.href}
                       className={cn(
-                        "relative flex flex-col items-center justify-center flex-1 py-2 px-1 rounded-2xl transition-all duration-300 min-h-[48px]",
+                        "relative flex flex-col lg:flex-row items-center justify-center flex-1 gap-0 lg:gap-2 py-2 lg:py-3 px-1 lg:px-4 rounded-2xl transition-all duration-300 min-h-[48px]",
                         isActive 
                           ? "text-primary font-bold" 
                           : "text-muted-foreground hover:text-foreground active:scale-95"
@@ -121,7 +121,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                       )}
                       <item.icon className={cn("w-5 h-5 relative z-10 transition-transform duration-200", isActive && "scale-110 text-primary")} />
                       <span className={cn(
-                        "text-[10px] relative z-10 tracking-tight mt-1 transition-colors",
+                        "text-xs relative z-10 tracking-tight mt-1 lg:mt-0 transition-colors",
                         isActive ? "text-primary font-bold" : "text-muted-foreground font-medium"
                       )}>
                         {item.label}

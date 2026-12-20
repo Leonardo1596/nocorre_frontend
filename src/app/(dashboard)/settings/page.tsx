@@ -125,6 +125,8 @@ export default function SettingsPage() {
   // Diálogo de confirmação para Reset de Template
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const [pendingVehicleType, setPendingVehicleType] = useState<VehicleType | null>(null);
+  const [isDeleteAccountDialogOpen, setIsDeleteAccountDialogOpen] = useState(false);
+  const [deleteAccountPassword, setDeleteAccountPassword] = useState('');
 
   // Sincroniza com NativeGps (Android Overlay)
   const syncToNative = useCallback((costPerKm: number) => {
@@ -633,6 +635,19 @@ export default function SettingsPage() {
     });
   };
 
+  const handleDeleteAccountRequest = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!deleteAccountPassword) return;
+
+    // The account deletion endpoint will be connected when backend support exists.
+    setDeleteAccountPassword('');
+    setIsDeleteAccountDialogOpen(false);
+    toast({
+      title: 'Exclusão ainda indisponível',
+      description: 'A tela está pronta, mas a solicitação só poderá ser concluída quando o backend implementar a exclusão de conta.',
+    });
+  };
+
   const overlayReady = Boolean(
     isAndroid && overlayEnabled && overlayPermissionGranted && accessibilityServiceEnabled
   );
@@ -662,7 +677,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 space-y-6 animate-in fade-in duration-300 pb-28 max-w-md mx-auto">
+    <div className="w-full max-w-md md:max-w-3xl lg:max-w-5xl xl:max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6 animate-in fade-in duration-300 pb-28">
       {/* CARD DO PERFIL DO MOTORISTA */}
       <Card className="relative overflow-hidden rounded-3xl border border-border/80 bg-card/80 p-5 shadow-sm">
         <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-2xl pointer-events-none" />
@@ -706,7 +721,7 @@ export default function SettingsPage() {
             {vehicleType === 'MOTORCYCLE' ? <Bike className="w-4 h-4 text-emerald-400" /> : <Car className="w-4 h-4 text-emerald-400" />}
             <span>Custos</span>
           </div>
-          <span className="text-[9px] font-normal text-muted-foreground">Veículo & Peças</span>
+          <span className="text-[0.5625rem] font-normal text-muted-foreground">Veículo & Peças</span>
         </button>
 
         <button
@@ -723,7 +738,7 @@ export default function SettingsPage() {
             <Layers className="w-4 h-4 text-primary" />
             <span>Overlay</span>
           </div>
-          <span className="text-[9px] font-normal text-muted-foreground">Uber & Corridas</span>
+          <span className="text-[0.5625rem] font-normal text-muted-foreground">Uber & Corridas</span>
         </button>
 
         <button
@@ -740,7 +755,7 @@ export default function SettingsPage() {
             <Sliders className="w-4 h-4 text-amber-400" />
             <span>Preferências</span>
           </div>
-          <span className="text-[9px] font-normal text-muted-foreground">Tema & App</span>
+          <span className="text-[0.5625rem] font-normal text-muted-foreground">Tema & App</span>
         </button>
       </div>
 
@@ -748,9 +763,9 @@ export default function SettingsPage() {
       {/* SEÇÃO 1: VEÍCULO, CONSUMO DE COMBUSTÍVEL & MANUTENÇÃO           */}
       {/* ============================================================== */}
       {activeSection === 'costs' && (
-        <div className="space-y-6 animate-in fade-in duration-200">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-in fade-in duration-200">
           {/* ESCOLHA DO TIPO DE VEÍCULO (MOTO / CARRO) */}
-          <div className="space-y-3">
+          <div className="space-y-3 lg:col-span-1">
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 rounded-lg bg-primary/10 text-primary border border-primary/20">
@@ -772,7 +787,7 @@ export default function SettingsPage() {
                   setIsResetConfirmOpen(true);
                 }}
                 disabled={resettingTemplate}
-                className="h-8 px-2.5 text-[11px] font-bold text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 gap-1.5 rounded-lg"
+                className="h-8 px-2.5 text-[0.6875rem] font-bold text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 gap-1.5 rounded-lg"
               >
                 {resettingTemplate ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
                 Resetar Template
@@ -799,7 +814,7 @@ export default function SettingsPage() {
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />
                   )}
                 </div>
-                <span className="text-[10px] text-muted-foreground font-medium">35 km/l padrão</span>
+                <span className="text-[0.625rem] text-muted-foreground font-medium">35 km/l padrão</span>
               </button>
 
               <button
@@ -821,13 +836,13 @@ export default function SettingsPage() {
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />
                   )}
                 </div>
-                <span className="text-[10px] text-muted-foreground font-medium">11 km/l padrão</span>
+                <span className="text-[0.625rem] text-muted-foreground font-medium">11 km/l padrão</span>
               </button>
             </div>
           </div>
 
           {/* COMBUSTÍVEL & CONSUMO */}
-          <div className="space-y-3">
+          <div className="space-y-3 lg:col-span-1">
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 rounded-lg bg-primary/10 text-primary border border-primary/20">
@@ -837,7 +852,7 @@ export default function SettingsPage() {
                   Combustível & Consumo
                 </h3>
               </div>
-              <span className="text-[11px] font-bold text-emerald-400 tabular-nums">
+              <span className="text-[0.6875rem] font-bold text-emerald-400 tabular-nums">
                 R$ {fuelCostPerKm.toFixed(3)}/km
               </span>
             </div>
@@ -845,7 +860,7 @@ export default function SettingsPage() {
             <Card className="rounded-2xl border border-border/70 bg-card/70 shadow-sm">
               <CardContent className="p-4 grid grid-cols-2 gap-3.5">
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider flex items-center gap-1">
+                  <Label className="text-[0.625rem] uppercase font-bold text-muted-foreground tracking-wider flex items-center gap-1">
                     <Fuel className="w-3 h-3 text-primary" /> Preço Litro (R$)
                   </Label>
                   <CurrencyInput 
@@ -855,7 +870,7 @@ export default function SettingsPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider flex items-center gap-1">
+                  <Label className="text-[0.625rem] uppercase font-bold text-muted-foreground tracking-wider flex items-center gap-1">
                     <Gauge className="w-3 h-3 text-primary" /> Consumo (KM/L)
                   </Label>
                   <Input 
@@ -871,7 +886,7 @@ export default function SettingsPage() {
           </div>
 
           {/* ITENS DE MANUTENÇÃO & PEÇAS */}
-          <div className="space-y-3">
+          <div className="space-y-3 lg:col-span-2">
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/20">
@@ -914,7 +929,7 @@ export default function SettingsPage() {
                 </Button>
               </Card>
             ) : (
-              <div className="space-y-2.5">
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-2.5">
                 {items.map((item, index) => {
                   const itemCostKm = item.lifespanKm > 0 ? (item.price / item.lifespanKm) : 0;
 
@@ -964,7 +979,7 @@ export default function SettingsPage() {
 
                       <CardContent className="p-3.5 pt-0 grid grid-cols-2 gap-2.5">
                         <div className="space-y-1">
-                          <Label className="text-[9px] uppercase font-semibold text-muted-foreground tracking-wider">
+                          <Label className="text-[0.5625rem] uppercase font-semibold text-muted-foreground tracking-wider">
                             Valor (R$)
                           </Label>
                           <CurrencyInput
@@ -974,7 +989,7 @@ export default function SettingsPage() {
                           />
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-[9px] uppercase font-semibold text-muted-foreground tracking-wider">
+                          <Label className="text-[0.5625rem] uppercase font-semibold text-muted-foreground tracking-wider">
                             Durabilidade (KM)
                           </Label>
                           <Input
@@ -994,15 +1009,15 @@ export default function SettingsPage() {
           </div>
 
           {/* SNAPSHOT & RESUMO DO CUSTO TOTAL OPERACIONAL POR KM */}
-          <Card className="rounded-3xl border border-primary/40 bg-gradient-to-br from-primary/10 via-card/90 to-card p-5 shadow-lg relative overflow-hidden">
+          <Card className="rounded-3xl border border-primary/40 bg-gradient-to-br from-primary/10 via-card/90 to-card p-5 shadow-lg relative overflow-hidden lg:col-span-1">
             <div className="absolute top-0 right-0 w-28 h-28 bg-emerald-500/10 rounded-full blur-xl pointer-events-none" />
 
             <div className="space-y-3 relative z-10">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-400">
+                <span className="text-[0.625rem] uppercase font-bold tracking-widest text-emerald-400">
                   Custo Operacional Total
                 </span>
-                <span className="text-[10px] font-semibold text-muted-foreground px-2 py-0.5 rounded-full bg-secondary/60">
+                <span className="text-[0.625rem] font-semibold text-muted-foreground px-2 py-0.5 rounded-full bg-secondary/60">
                   {vehicleType === 'MOTORCYCLE' ? 'MOTO' : 'CARRO'}
                 </span>
               </div>
@@ -1013,7 +1028,7 @@ export default function SettingsPage() {
                     R$ {totalCalculatedCostPerKm.toFixed(2)}
                     <span className="text-xs font-semibold text-muted-foreground ml-1">/km rodado</span>
                   </p>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                  <p className="text-[0.6875rem] text-muted-foreground mt-0.5">
                     Utilizado no cálculo do Lucro Líquido no overlay da Uber
                   </p>
                 </div>
@@ -1021,14 +1036,14 @@ export default function SettingsPage() {
 
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2.5 rounded-xl bg-secondary/40 border border-border/50">
-                  <span className="text-[10px] font-semibold text-muted-foreground uppercase block">Combustível</span>
+                  <span className="text-[0.625rem] font-semibold text-muted-foreground uppercase block">Combustível</span>
                   <span className="text-xs font-bold text-foreground tabular-nums">
                     R$ {fuelCostPerKm.toFixed(3)}/km
                   </span>
                 </div>
 
                 <div className="p-2.5 rounded-xl bg-secondary/40 border border-border/50">
-                  <span className="text-[10px] font-semibold text-muted-foreground uppercase block">Manutenção</span>
+                  <span className="text-[0.625rem] font-semibold text-muted-foreground uppercase block">Manutenção</span>
                   <span className="text-xs font-bold text-foreground tabular-nums">
                     R$ {itemsCostPerKm.toFixed(3)}/km
                   </span>
@@ -1042,7 +1057,7 @@ export default function SettingsPage() {
             type="button" 
             onClick={handleSaveCosts}
             disabled={saving} 
-            className="w-full h-14 rounded-2xl font-headline font-black text-sm tracking-wide gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/25 active:scale-[0.99] transition-all"
+            className="w-full h-14 rounded-2xl font-headline font-black text-sm tracking-wide gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/25 active:scale-[0.99] transition-all lg:col-span-2"
           >
             {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <CircleDollarSign className="w-5 h-5" />}
             SALVAR CUSTOS & MANUTENÇÃO
@@ -1054,7 +1069,7 @@ export default function SettingsPage() {
       {/* SEÇÃO 2: OVERLAY & CONFIGURAÇÃO DE CORRIDAS (STEAM/UBER)       */}
       {/* ============================================================== */}
       {activeSection === 'overlay' && (
-        <div className="space-y-5 animate-in fade-in duration-200">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 animate-in fade-in duration-200">
           {/* ATIVAÇÃO DO OVERLAY FLUTUANTE */}
           <Card className="rounded-3xl border border-border/80 bg-card/85 p-5 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
@@ -1082,7 +1097,7 @@ export default function SettingsPage() {
                 )} />
                 Status: {overlayStatusText}
               </div>
-              <p className="text-[11px] leading-relaxed">
+              <p className="text-[0.6875rem] leading-relaxed">
                 O NoCorre só exibe os dados da corrida quando o recurso está habilitado e as permissões abaixo estão concedidas. Custo atual: R$ {totalCalculatedCostPerKm.toFixed(2)}/km.
               </p>
             </div>
@@ -1104,10 +1119,10 @@ export default function SettingsPage() {
               >
                 <div>
                   <p className="font-bold text-foreground">Sobreposição de Tela</p>
-                  <p className="text-[10px] text-muted-foreground">Toque para abrir a permissão do Android</p>
+                  <p className="text-[0.625rem] text-muted-foreground">Toque para abrir a permissão do Android</p>
                 </div>
                 <span className={cn(
-                  "shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border",
+                  "shrink-0 text-[0.625rem] font-bold px-2 py-0.5 rounded-full border",
                   overlayPermissionGranted
                     ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
                     : "text-amber-400 bg-amber-500/10 border-amber-500/20"
@@ -1124,10 +1139,10 @@ export default function SettingsPage() {
               >
                 <div>
                   <p className="font-bold text-foreground">Serviço de Acessibilidade</p>
-                  <p className="text-[10px] text-muted-foreground">Toque para conferir ou ativar em Acessibilidade</p>
+                  <p className="text-[0.625rem] text-muted-foreground">Toque para conferir ou ativar em Acessibilidade</p>
                 </div>
                 <span className={cn(
-                  "shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border",
+                  "shrink-0 text-[0.625rem] font-bold px-2 py-0.5 rounded-full border",
                   accessibilityServiceEnabled
                     ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
                     : "text-amber-400 bg-amber-500/10 border-amber-500/20"
@@ -1139,7 +1154,7 @@ export default function SettingsPage() {
           </Card>
 
           {/* ESPAÇO PREPARADO: CONFIGURAÇÃO DE RATING & FILTROS DE CORRIDA */}
-          <Card className="rounded-3xl border border-primary/20 bg-card/80 p-5 shadow-sm space-y-4 relative overflow-hidden">
+          <Card className="rounded-3xl border border-primary/20 bg-card/80 p-5 shadow-sm space-y-4 relative overflow-hidden lg:col-span-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20">
@@ -1149,10 +1164,10 @@ export default function SettingsPage() {
                   <h3 className="text-xs font-bold text-foreground uppercase tracking-widest font-headline">
                     Critérios & Rating de Corridas
                   </h3>
-                  <p className="text-[11px] text-muted-foreground">Filtro inteligente de chamadas</p>
+                  <p className="text-[0.6875rem] text-muted-foreground">Filtro inteligente de chamadas</p>
                 </div>
               </div>
-              <span className="text-[9px] uppercase font-black px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+              <span className="text-[0.5625rem] uppercase font-black px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
                 Em breve
               </span>
             </div>
@@ -1209,7 +1224,7 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            <p className="text-[10px] text-muted-foreground/80 leading-relaxed italic border-t border-border/40 pt-2.5">
+            <p className="text-[0.625rem] text-muted-foreground/80 leading-relaxed italic border-t border-border/40 pt-2.5">
               💡 Esses critérios serão integrados nas próximas atualizações para alertar você visualmente no overlay quando uma corrida não atingir suas metas mínimas.
             </p>
           </Card>
@@ -1220,7 +1235,7 @@ export default function SettingsPage() {
       {/* SEÇÃO 3: PREFERÊNCIAS DO APP, TEMA & CONTA                      */}
       {/* ============================================================== */}
       {activeSection === 'account' && (
-        <div className="space-y-5 animate-in fade-in duration-200">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 animate-in fade-in duration-200">
           {/* TEMA VISUAL */}
           <div className="space-y-2.5">
             <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-widest px-1">Tema da Interface</h3>
@@ -1269,12 +1284,31 @@ export default function SettingsPage() {
             </div>
           </Card>
 
+          {/* EXCLUSÃO DE CONTA */}
+          <Card className="rounded-2xl border border-destructive/30 bg-card/80 p-4 space-y-3">
+            <div>
+              <h3 className="text-xs font-bold text-destructive uppercase tracking-widest">Excluir conta</h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                A exclusão remove a conta e os dados associados. Esta opção ainda aguarda integração com o backend.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsDeleteAccountDialogOpen(true)}
+              className="w-full h-11 rounded-xl border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive font-bold text-xs gap-2"
+            >
+              <Trash2 className="w-4 h-4" />
+              SOLICITAR EXCLUSÃO DA CONTA
+            </Button>
+          </Card>
+
           {/* BOTÃO LOGOUT */}
           <Button
             type="button"
             variant="destructive"
             onClick={logout}
-            className="w-full h-12 rounded-2xl font-bold text-xs gap-2"
+            className="w-full h-12 rounded-2xl font-bold text-xs gap-2 lg:col-span-2"
           >
             <LogOut className="w-4 h-4" />
             DESCONECTAR DESTA CONTA
@@ -1400,6 +1434,59 @@ export default function SettingsPage() {
               SIM, APLICAR TEMPLATE
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* CONFIRMAÇÃO DE EXCLUSÃO DE CONTA */}
+      <Dialog
+        open={isDeleteAccountDialogOpen}
+        onOpenChange={(open) => {
+          setIsDeleteAccountDialogOpen(open);
+          if (!open) setDeleteAccountPassword('');
+        }}
+      >
+        <DialogContent className="sm:max-w-md rounded-3xl border border-destructive/30 bg-card/95 backdrop-blur-xl">
+          <DialogHeader>
+            <DialogTitle className="font-headline font-bold text-lg flex items-center gap-2 text-destructive">
+              <AlertTriangle className="w-5 h-5" />
+              Confirmar exclusão da conta
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground pt-1.5">
+              Esta ação é permanente. Digite sua senha para confirmar que deseja solicitar a exclusão da conta NoCorre.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleDeleteAccountRequest} className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="delete-account-password" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                Senha da conta
+              </Label>
+              <Input
+                id="delete-account-password"
+                type="password"
+                autoComplete="current-password"
+                value={deleteAccountPassword}
+                onChange={(event) => setDeleteAccountPassword(event.target.value)}
+                placeholder="Digite sua senha"
+                className="h-11 rounded-xl bg-secondary/40 border-border/80"
+                required
+              />
+            </div>
+
+            <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-[0.6875rem] leading-relaxed text-muted-foreground">
+              A exclusão ainda não está conectada ao backend. Nenhuma conta será removida e a senha não será enviada nem validada nesta versão.
+            </div>
+
+            <DialogFooter className="pt-1 gap-2 sm:gap-0">
+              <Button type="button" variant="ghost" onClick={() => setIsDeleteAccountDialogOpen(false)} className="rounded-xl">
+                Cancelar
+              </Button>
+              <Button type="submit" variant="destructive" disabled={!deleteAccountPassword} className="rounded-xl gap-2">
+                <Trash2 className="w-4 h-4" />
+                Confirmar solicitação
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>

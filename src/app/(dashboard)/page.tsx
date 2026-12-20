@@ -78,11 +78,11 @@ const HeroCard = ({ title, value, subtext, icon: Icon, trendIcon: TrendIcon, tre
     <CardContent className="p-5 sm:p-6 relative z-10">
       <div className="flex justify-between items-start gap-4">
         <div className="space-y-2">
-          <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">{title}</p>
+          <p className="text-[0.6875rem] font-bold text-muted-foreground uppercase tracking-widest">{title}</p>
           <h3 className="text-3xl sm:text-4xl font-headline font-black text-foreground tracking-tight tabular-nums">{value}</h3>
           <div className="flex items-center gap-1.5 pt-1">
             <span className={cn(
-              "inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border",
+              "inline-flex items-center gap-1 text-[0.6875rem] font-semibold px-2.5 py-0.5 rounded-full border",
               trendColor?.includes('destructive')
                 ? "bg-destructive/10 text-destructive border-destructive/20"
                 : trendColor?.includes('primary')
@@ -105,19 +105,19 @@ const HeroCard = ({ title, value, subtext, icon: Icon, trendIcon: TrendIcon, tre
 const OperationCard = ({ title, value, subtext, icon: Icon, colorClass }: any) => (
   <Card className="rounded-2xl border border-border/70 bg-card/70 hover:bg-card/95 hover:border-border transition-all duration-200 h-full shadow-sm group">
     <CardContent className="p-3.5 sm:p-4 flex flex-col justify-between h-full space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider line-clamp-1 leading-tight">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+        <p className="min-w-0 text-[0.625rem] font-bold text-muted-foreground uppercase tracking-wider line-clamp-2 break-words leading-tight min-h-[2.2em]">
           {title}
         </p>
-        <div className={cn("p-2 rounded-xl bg-secondary/80 border border-white/5 shrink-0 transition-transform group-hover:scale-105", colorClass)}>
-          <Icon className="w-4 h-4" />
+        <div className={cn("p-1.5 sm:p-2 rounded-xl bg-secondary/80 border border-white/5 shrink-0 transition-transform group-hover:scale-105", colorClass)}>
+          <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
         </div>
       </div>
       <div className="space-y-0.5">
-        <h4 className="text-lg sm:text-xl font-headline font-black text-foreground tracking-tight tabular-nums truncate">
+        <h4 className="text-base sm:text-xl font-headline font-black text-foreground tracking-tight tabular-nums break-words">
           {value}
         </h4>
-        <p className="text-[10px] text-muted-foreground font-medium line-clamp-1">
+        <p className="text-[0.625rem] text-muted-foreground font-medium line-clamp-2 leading-tight min-h-[2.5em]">
           {subtext}
         </p>
       </div>
@@ -129,7 +129,7 @@ const AnalyticsRow = ({ label, value, sublabel }: any) => (
   <div className="flex justify-between items-center py-3 border-b border-border/40 last:border-0">
     <div className="space-y-0.5">
       <p className="text-xs font-semibold text-foreground/90">{label}</p>
-      {sublabel && <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">{sublabel}</p>}
+      {sublabel && <p className="text-[0.625rem] text-muted-foreground uppercase tracking-wider font-medium">{sublabel}</p>}
     </div>
     <span className="text-sm font-bold font-headline tabular-nums text-foreground">{value}</span>
   </div>
@@ -362,7 +362,6 @@ export default function Dashboard() {
   // Métricas Produtivas (somente período efetivamente trabalhado)
   const grossPerHourProductive = productiveHours > 0 ? grossAmount / productiveHours : 0;
   const netPerHourProductive = productiveHours > 0 ? netProfit / productiveHours : 0;
-  const productiveProfitPerKm = Number(summary.productiveProfitPerKm ?? (productiveKm > 0 ? netProfit / productiveKm : 0));
   const grossAmountPerProductiveKm = Number(summary.grossAmountPerProductiveKm ?? (productiveKm > 0 ? grossAmount / productiveKm : 0));
 
   // Métricas Totais (utilização total do veículo no turno)
@@ -395,14 +394,14 @@ export default function Dashboard() {
       : "Selecione o período";
 
   return (
-    <div className="p-6 space-y-8 max-w-md mx-auto pb-28">
+    <div className="w-full max-w-md md:max-w-3xl lg:max-w-5xl xl:max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-8 pb-28">
 
       {/* HEADER */}
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-2xl font-headline font-black tracking-tight text-foreground">Painel Financeiro</h2>
-            <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-widest">Sua inteligência de rentabilidade</p>
+            <p className="text-[0.625rem] text-muted-foreground font-semibold uppercase tracking-widest">Decisões melhores, ganhos mais claros</p>
           </div>
 
           <Dialog open={showFuelModal} onOpenChange={setShowFuelModal}>
@@ -412,7 +411,7 @@ export default function Dashboard() {
                 <span>Abastecer</span>
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-[90vw] rounded-3xl">
+            <DialogContent className="w-[calc(100vw-2rem)] max-w-lg rounded-3xl">
               <DialogHeader>
                 <DialogTitle className="font-headline">Preço do Combustível</DialogTitle>
                 <DialogDescription>Atualize o valor do litro para cálculos precisos.</DialogDescription>
@@ -439,11 +438,11 @@ export default function Dashboard() {
         </div>
 
         {/* DATE SELECTOR */}
-        <div className="flex items-center justify-between bg-card/70 border border-border/80 rounded-2xl p-1 shadow-sm">
+        <div className="flex items-center justify-between bg-card/70 border border-border/80 rounded-2xl p-1 shadow-sm md:w-auto md:min-w-80 lg:min-w-[26rem]">
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9 rounded-xl hover:bg-primary/10 hover:text-primary transition-colors text-muted-foreground"
+            className="h-9 w-9 rounded-xl [@media(hover:hover)]:hover:bg-primary/10 [@media(hover:hover)]:hover:text-primary transition-colors text-muted-foreground active:bg-primary/10"
             onClick={() => navigateDate('prev')}
             title={isSingleDay ? "Dia anterior" : "Semana anterior"}
           >
@@ -454,7 +453,7 @@ export default function Dashboard() {
             <PopoverTrigger asChild>
               <Button
                 variant="ghost"
-                className="flex-1 h-9 gap-2 font-bold text-xs uppercase tracking-wider hover:bg-primary/5 text-foreground/90 rounded-xl"
+                className="flex-1 h-9 gap-2 font-bold text-xs uppercase tracking-wider [@media(hover:hover)]:hover:bg-primary/5 text-foreground/90 rounded-xl active:bg-primary/5"
               >
                 <CalendarIcon className="w-4 h-4 text-primary shrink-0" />
                 <span className="capitalize">{formattedRange}</span>
@@ -480,7 +479,7 @@ export default function Dashboard() {
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9 rounded-xl hover:bg-primary/10 hover:text-primary transition-colors text-muted-foreground"
+            className="h-9 w-9 rounded-xl [@media(hover:hover)]:hover:bg-primary/10 [@media(hover:hover)]:hover:text-primary transition-colors text-muted-foreground active:bg-primary/10"
             onClick={() => navigateDate('next')}
             title={isSingleDay ? "Próximo dia" : "Próxima semana"}
           >
@@ -490,28 +489,29 @@ export default function Dashboard() {
       </div>
 
       <Tabs defaultValue="geral" className="w-full">
-        <TabsList className="grid w-full grid-cols-4 p-1.5 h-12 rounded-2xl bg-secondary/70 border border-border/60">
+        <TabsList className="grid w-full grid-cols-3 p-1.5 h-12 rounded-2xl bg-secondary/70 border border-border/60">
           <TabsTrigger value="geral" className="rounded-xl text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm transition-all">Geral</TabsTrigger>
           <TabsTrigger value="produtivo" className="rounded-xl text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm transition-all">Produtivo</TabsTrigger>
-          <TabsTrigger value="total" className="rounded-xl text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm transition-all">Total</TabsTrigger>
           <TabsTrigger value="eficiencia" className="rounded-xl text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm transition-all">Eficiência</TabsTrigger>
         </TabsList>
         <TabsContent value="geral">
-          <div className="space-y-6 mt-6">
+          <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* 1. HERO METRICS */}
-            <HeroCard
-              title="Lucro Líquido"
-              value={formatBRL(netProfit)}
-              icon={TrendingUp}
-              subtext={profitComparison
-                ? `${profitComparison.percentage}% a ${profitComparison.isIncrease ? 'mais' : 'menos'} que na semana anterior`
-                : "Dinheiro real no seu bolso"}
-              trendIcon={profitComparison ? (profitComparison.isIncrease ? ArrowUpRight : ArrowDownRight) : null}
-              trendColor={profitComparison ? (profitComparison.isIncrease ? 'text-primary' : 'text-destructive') : 'text-muted-foreground'}
-            />
+            <div className="lg:col-span-4">
+              <HeroCard
+                title="Lucro Líquido"
+                value={formatBRL(netProfit)}
+                icon={TrendingUp}
+                subtext={profitComparison
+                  ? `${profitComparison.percentage}% a ${profitComparison.isIncrease ? 'mais' : 'menos'} que na semana anterior`
+                  : "Dinheiro real no seu bolso"}
+                trendIcon={profitComparison ? (profitComparison.isIncrease ? ArrowUpRight : ArrowDownRight) : null}
+                trendColor={profitComparison ? (profitComparison.isIncrease ? 'text-primary' : 'text-destructive') : 'text-muted-foreground'}
+              />
+            </div>
 
             {/* 2. CARDS PEQUENOS */}
-            <div className="grid grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-3.5 lg:col-span-8">
               <OperationCard
                 title="Horas Ativas"
                 value={totalHoursHuman}
@@ -545,7 +545,7 @@ export default function Dashboard() {
                     />
                   </div>
                 </DialogTrigger>
-                <DialogContent className="max-w-[90vw] rounded-3xl">
+                <DialogContent className="w-[calc(100vw-2rem)] max-w-lg rounded-3xl">
                   <DialogHeader>
                     <DialogTitle className="font-headline">Detalhes das Despesas</DialogTitle>
                     <DialogDescription>
@@ -567,7 +567,7 @@ export default function Dashboard() {
             </div>
 
             {/* 3. PERFORMANCE SEMANAL */}
-            <Card className="border-border/50 bg-card/40 overflow-hidden">
+            <Card className="border-border/50 bg-card/40 overflow-hidden lg:col-span-12">
               <CardHeader className="p-4 flex flex-row items-center justify-between space-y-0 pb-2">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-1.5">
@@ -575,12 +575,12 @@ export default function Dashboard() {
                       Faturamento por Dia
                     </CardTitle>
                     {isSingleDay && (
-                      <span className="text-[10px] bg-emerald-500/20 text-emerald-400 font-bold px-1.5 py-0.5 rounded-md border border-emerald-500/30">
+                      <span className="text-[0.625rem] bg-emerald-500/20 text-emerald-400 font-bold px-1.5 py-0.5 rounded-md border border-emerald-500/30">
                         Dia Filtrado
                       </span>
                     )}
                   </div>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-[0.625rem] text-muted-foreground">
                     {isSingleDay
                       ? "Toque na barra selecionada para voltar à semana completa"
                       : "Toque em uma barra para filtrar o dia específico"}
@@ -593,7 +593,7 @@ export default function Dashboard() {
                     variant="ghost"
                     size="sm"
                     onClick={handleFilterThisWeek}
-                    className="h-7 text-[10px] font-bold text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 px-2 rounded-lg gap-1"
+                    className="h-7 text-[0.625rem] font-bold text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 px-2 rounded-lg gap-1"
                   >
                     <RotateCcw className="w-3 h-3" />
                     Ver Semana
@@ -655,11 +655,11 @@ export default function Dashboard() {
           <div className="space-y-4 mt-6">
             <div className="space-y-1 px-0.5">
               <h3 className="text-xs font-bold text-foreground">Desempenho em Trabalho Ativo</h3>
-              <p className="text-[11px] text-muted-foreground">Métricas calculadas exclusivamente durante o período de trabalho efetivo (em corrida).</p>
+              <p className="text-[0.6875rem] text-muted-foreground">Métricas calculadas exclusivamente durante o período de trabalho efetivo (em corrida).</p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3.5">
-              <div className="col-span-2">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3.5">
+              <div className="col-span-2 lg:col-span-3">
                 <OperationCard
                   title="Distância Produtiva"
                   value={`${productiveKm.toFixed(1)} km`}
@@ -669,57 +669,25 @@ export default function Dashboard() {
                 />
               </div>
               <OperationCard
-                title="Faturamento/Hora Produtiva"
+                title="Faturamento por hora"
                 value={formatBRL(grossPerHourProductive)}
-                subtext="Bruto ÷ horas trabalhadas"
+                subtext="Bruto ÷ horas em corrida"
                 icon={DollarSign}
                 colorClass="text-primary"
               />
               <OperationCard
-                title="Lucro/Hora Produtiva"
+                title="Lucro por hora"
                 value={formatBRL(netPerHourProductive)}
-                subtext="Líquido ÷ horas trabalhadas"
+                subtext="Líquido ÷ horas em corrida"
                 icon={DollarSign}
                 colorClass="text-blue-400"
               />
               <OperationCard
-                title="Faturamento/KM Produtivo"
+                title="Faturamento por km"
                 value={`${formatBRL(grossAmountPerProductiveKm)}/km`}
-                subtext="Bruto ÷ km produtivo"
+                subtext="Bruto ÷ km em corrida ativa"
                 icon={DollarSign}
                 colorClass="text-emerald-400"
-              />
-              <OperationCard
-                title="Lucro/KM Produtivo"
-                value={`${formatBRL(productiveProfitPerKm)}/km`}
-                subtext="Líquido ÷ km produtivo"
-                icon={DollarSign}
-                colorClass="text-cyan-400"
-              />
-            </div>
-          </div>
-        </TabsContent>
-        <TabsContent value="total">
-          <div className="space-y-4 mt-6">
-            <div className="space-y-1 px-0.5">
-              <h3 className="text-xs font-bold text-foreground">Utilização Total do Veículo</h3>
-              <p className="text-[11px] text-muted-foreground">Métricas considerando toda a distância percorrida e tempo em turno, incluindo deslocamentos.</p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3.5">
-              <OperationCard
-                title="Distância Total"
-                value={`${totalKm.toFixed(1)} km`}
-                subtext="Km total no turno"
-                icon={TrendingUp}
-                colorClass="text-blue-400"
-              />
-              <OperationCard
-                title="Horas em Turno"
-                value={totalHoursHuman}
-                subtext="Tempo total em operação"
-                icon={Clock}
-                colorClass="text-primary"
               />
             </div>
           </div>
@@ -737,9 +705,21 @@ export default function Dashboard() {
               trendColor={efficiencyProfitComparison ? (efficiencyProfitComparison.isIncrease ? 'text-primary' : 'text-destructive') : 'text-muted-foreground'}
             />
 
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div className="col-span-2 lg:col-span-4">
+                <OperationCard
+                  title="Distância Total"
+                  value={`${totalKm.toFixed(1)} km`}
+                  subtext="Quilômetros percorridos no turno"
+                  icon={TrendingUp}
+                  colorClass="text-blue-400"
+                />
+              </div>
+            </div>
+
             <div className="space-y-1 px-0.5">
               <h3 className="text-xs font-bold text-foreground">Impacto da Ociosidade & KM Mortos</h3>
-              <p className="text-[11px] text-muted-foreground">Quanto os deslocamentos e tempos sem corrida impactaram seus custos reais.</p>
+              <p className="text-[0.6875rem] text-muted-foreground">Quanto os deslocamentos e tempos sem corrida impactaram seus custos reais.</p>
             </div>
 
             <div className="grid grid-cols-2 gap-3.5">
@@ -776,7 +756,7 @@ export default function Dashboard() {
                     />
                   </div>
                 </DialogTrigger>
-                <DialogContent className="max-w-[90vw] rounded-3xl">
+                <DialogContent className="w-[calc(100vw-2rem)] max-w-lg rounded-3xl">
                   <DialogHeader>
                     <DialogTitle className="font-headline">Detalhes das Despesas</DialogTitle>
                     <DialogDescription>

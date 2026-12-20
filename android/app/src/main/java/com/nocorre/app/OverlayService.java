@@ -579,8 +579,8 @@ public void onCreate() {
     WindowManager.LayoutParams params =
             new WindowManager.LayoutParams(
 
-                    100,
-                    100,
+                    dpToPx(75),
+                    dpToPx(75),
 
                     WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
 
@@ -604,6 +604,10 @@ params.y = 200;
             params
     );
 
+}
+
+private int dpToPx(int dp) {
+    return (int) (dp * getResources().getDisplayMetrics().density + 0.5f);
 }
 
 

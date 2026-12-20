@@ -1350,6 +1350,18 @@ public void hideUberOverlay(
     }
 
 
+    @PluginMethod
+    public void isOverlayActive(PluginCall call) {
+        OverlayService overlayService = OverlayService.getInstance();
+        JSObject result = new JSObject();
+        result.put(
+                "active",
+                overlayService != null && overlayService.isSpeedOverlayActive()
+        );
+        call.resolve(result);
+    }
+
+
 
 
 

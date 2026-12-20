@@ -65,7 +65,7 @@ const AnalyticsRow = ({ label, value, sublabel }: any) => (
   <div className="flex justify-between items-center py-3 border-b border-white/5 last:border-0">
     <div className="space-y-0.5">
       <p className="text-sm font-medium text-foreground/80">{label}</p>
-      {sublabel && <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{sublabel}</p>}
+      {sublabel && <p className="text-[0.625rem] text-muted-foreground uppercase tracking-wider">{sublabel}</p>}
     </div>
     <span className="text-sm font-bold font-headline text-foreground">{value}</span>
   </div>
@@ -195,19 +195,19 @@ export default function HistoryPage() {
 
   return (
     <>
-      <div className='p-4 sm:p-6 space-y-6 max-w-md mx-auto pb-28 animate-in fade-in duration-300'>
+      <div className='w-full max-w-md md:max-w-3xl lg:max-w-5xl xl:max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6 pb-28 animate-in fade-in duration-300'>
         {/* Header */}
         <div className='flex items-center justify-between'>
           <div>
             <h2 className='text-2xl font-headline font-black tracking-tight text-foreground'>
               Histórico
             </h2>
-            <p className='text-[10px] text-muted-foreground font-semibold uppercase tracking-widest'>
+            <p className='text-[0.625rem] text-muted-foreground font-semibold uppercase tracking-widest'>
               Desempenho por período
             </p>
           </div>
           {daysArray.length > 0 && (
-            <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary text-[10px] font-bold px-2.5 py-1 rounded-full">
+            <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary text-[0.625rem] font-bold px-2.5 py-1 rounded-full">
               {daysArray.length} {daysArray.length === 1 ? 'dia' : 'dias'}
             </Badge>
           )}
@@ -262,20 +262,20 @@ export default function HistoryPage() {
           </Button>
         </div>
 
-        <div className='space-y-6'>
+        <div className='space-y-6 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0'>
           {/* Summary Cards */}
           {dashboard?.summary && (
-            <div className='grid grid-cols-2 gap-3.5'>
+            <div className='grid grid-cols-2 lg:grid-cols-1 gap-3.5 lg:col-span-4'>
               <Card className='relative overflow-hidden rounded-2xl border border-primary/20 bg-card/80 p-4 shadow-sm group hover:border-primary/40 transition-all'>
                 <div className="absolute top-0 right-0 w-24 h-24 bg-primary/10 rounded-full blur-xl pointer-events-none" />
                 <div className="space-y-2 relative z-10">
-                  <p className='text-[10px] font-bold uppercase tracking-wider text-muted-foreground'>
+                  <p className='text-[0.625rem] font-bold uppercase tracking-wider text-muted-foreground'>
                     Lucro Líquido
                   </p>
                   <p className='text-xl sm:text-2xl font-headline font-black text-primary tabular-nums tracking-tight'>
                     {formatBRL(dashboard.summary.netProfit)}
                   </p>
-                  <p className='text-[9px] text-muted-foreground/80 font-medium'>
+                  <p className='text-[0.5625rem] text-muted-foreground/80 font-medium'>
                     Bruto: {formatBRL(dashboard.summary.grossAmount || 0)}
                   </p>
                 </div>
@@ -283,13 +283,13 @@ export default function HistoryPage() {
 
               <Card className='relative overflow-hidden rounded-2xl border border-border/80 bg-card/80 p-4 shadow-sm group hover:border-border transition-all'>
                 <div className="space-y-2">
-                  <p className='text-[10px] font-bold uppercase tracking-wider text-muted-foreground'>
+                  <p className='text-[0.625rem] font-bold uppercase tracking-wider text-muted-foreground'>
                     Distância Produtiva
                   </p>
                   <p className='text-xl sm:text-2xl font-headline font-black text-foreground tabular-nums tracking-tight'>
                     {(dashboard.summary.productiveKm || 0).toFixed(1)} <span className="text-xs font-normal text-muted-foreground">km</span>
                   </p>
-                  <p className='text-[9px] text-muted-foreground/80 font-medium'>
+                  <p className='text-[0.5625rem] text-muted-foreground/80 font-medium'>
                     Total: {dashboard.summary.totalKm.toFixed(1)} km
                   </p>
                 </div>
@@ -298,7 +298,7 @@ export default function HistoryPage() {
           )}
 
           {/* Daily Breakdown List */}
-          <div className='space-y-3'>
+          <div className={dashboard?.summary ? 'space-y-3 lg:col-span-8' : 'space-y-3 lg:col-span-12'}>
             <div className="flex items-center justify-between px-1">
               <h3 className='text-xs font-bold uppercase tracking-widest text-muted-foreground'>
                 Jornadas Diárias
@@ -306,7 +306,7 @@ export default function HistoryPage() {
             </div>
 
             {daysArray.length > 0 ? (
-              <div className="space-y-2.5">
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-2.5">
                 {daysArray.map((dayData: any) => {
                   const date = dayData.date;
                   const parsedDate = parse(date, 'yyyy-MM-dd', new Date());
@@ -319,15 +319,15 @@ export default function HistoryPage() {
                       onClick={() => handleDayClick(dayData)}
                       className='rounded-2xl border border-border/70 bg-card/70 hover:bg-card/95 hover:border-primary/40 transition-all duration-200 cursor-pointer shadow-sm active:scale-[0.99] group'
                     >
-                      <CardContent className='p-4 flex items-center justify-between'>
-                        <div className='space-y-1.5 flex-1 pr-3'>
+                      <CardContent className='p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+                        <div className='space-y-1.5 w-full sm:flex-1 sm:pr-3'>
                           <div className='flex items-center gap-2'>
                             <span className='font-headline font-bold text-base text-foreground'>
                               {format(parsedDate, 'dd/MM')}
                             </span>
                             <Badge
                               variant='secondary'
-                              className='text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-secondary/80 text-foreground/80 border border-white/5'
+                              className='text-[0.625rem] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-secondary/80 text-foreground/80 border border-white/5'
                             >
                               {dayData.dayName}
                             </Badge>
@@ -344,12 +344,12 @@ export default function HistoryPage() {
                           </div>
                         </div>
 
-                        <div className='text-right flex items-center gap-2.5'>
+                        <div className='text-right flex items-center gap-2.5 self-end sm:self-auto'>
                           <div className='space-y-0.5'>
                             <p className='text-base sm:text-lg font-headline font-black text-primary tabular-nums tracking-tight'>
                               {formatBRL(dayData.financial.netProfit)}
                             </p>
-                            <p className='text-[10px] text-muted-foreground font-semibold uppercase tracking-wider'>
+                            <p className='text-[0.625rem] text-muted-foreground font-semibold uppercase tracking-wider'>
                               Líquido
                             </p>
                           </div>
@@ -386,7 +386,7 @@ export default function HistoryPage() {
       </div>
 
       <Dialog open={isDetailsModalOpen} onOpenChange={setIsDetailsModalOpen}>
-        <DialogContent className="max-w-[90vw] rounded-3xl bg-card border-border">
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-lg rounded-3xl bg-card border-border">
           {selectedDay && (
             <>
               <DialogHeader>

@@ -2,7 +2,8 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { Capacitor } from '@capacitor/core';
+import { App } from '@capacitor/app';
+import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 
 import { Eye } from "lucide-react";
 
@@ -107,6 +108,39 @@ export default function ShiftPage() {
   const [showFinishDialog, setShowFinishDialog] = useState(false);
 
   const [overlayEnabled, setOverlayEnabled] = useState(false);
+  const [overlayStateLoaded, setOverlayStateLoaded] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    let listener: PluginListenerHandle | undefined;
+
+    const refreshOverlayState = async () => {
+      try {
+        const { active } = await NativeGps.isOverlayActive();
+        if (!cancelled) setOverlayEnabled(active);
+      } catch (error) {
+        console.warn('Não foi possível consultar o estado do overlay:', error);
+      } finally {
+        if (!cancelled) setOverlayStateLoaded(true);
+      }
+
+    };
+
+    void refreshOverlayState();
+    App.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) void refreshOverlayState();
+    }).then((handle) => {
+      if (cancelled) void handle.remove();
+      else listener = handle;
+    }).catch((error) => {
+      console.warn('Não foi possível observar o retorno ao app:', error);
+    });
+
+    return () => {
+      cancelled = true;
+      void listener?.remove();
+    };
+  }, []);
 
   const [productiveKm, setProductiveKm] = useState<number>(0);
 
@@ -387,12 +421,12 @@ export default function ShiftPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 space-y-6 max-w-md mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500 pb-28">
+    <div className="w-full max-w-md md:max-w-3xl lg:max-w-5xl xl:max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-28">
       {/* HEADER */}
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-headline font-black tracking-tight text-foreground">Central do Turno</h2>
-          <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-widest">
+          <p className="text-[0.625rem] text-muted-foreground font-semibold uppercase tracking-widest">
             {currentShift.isActive ? "Turno em Andamento" : "Pronto para iniciar"}
           </p>
         </div>
@@ -401,7 +435,7 @@ export default function ShiftPage() {
           <Badge
             variant={currentShift.isActive && isGpsActive ? 'default' : isReactivating ? 'secondary' : 'outline'}
             className={cn(
-              "rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all",
+              "rounded-full px-3 py-1 text-[0.625rem] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all",
               !currentShift.isActive
                 ? "bg-secondary text-muted-foreground border-border"
                 : isReactivating
@@ -443,7 +477,7 @@ export default function ShiftPage() {
       </div>
 
       {!currentShift.isActive ? (
-        <div className="space-y-6">
+        <div className="w-full max-w-3xl mx-auto space-y-6">
           <Card className="rounded-3xl border border-primary/20 hero-gradient shadow-xl p-6 text-center space-y-5">
             <div className="w-16 h-16 rounded-2xl bg-primary/15 border border-primary/30 text-primary mx-auto flex items-center justify-center shadow-inner">
               <Car className="w-8 h-8" />
@@ -464,25 +498,25 @@ export default function ShiftPage() {
           <Button 
             onClick={startShift} 
             disabled={loading} 
-            className="w-full h-16 text-base font-headline font-black gap-3 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/20 active:scale-[0.98] transition-all"
+            className="w-full h-16 text-base font-headline font-black gap-3 rounded-2xl bg-primary [@media(hover:hover)]:hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/20 active:scale-[0.98] transition-all"
           >
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Play className="w-5 h-5 fill-current" />}
             COMEÇAR TURNO AGORA
           </Button>
         </div>
       ) : (
-        <div className="space-y-5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:items-start">
           {/* DUAL CLOCKS */}
-          <div className="grid grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-2 gap-3.5 lg:col-span-2">
             <Card className="rounded-2xl border border-border/80 bg-card/80 shadow-sm p-4">
               <div className="flex items-center gap-2 mb-1.5">
                 <Clock className="w-4 h-4 text-muted-foreground" />
-                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Tempo Turno</p>
+                <p className="text-[0.625rem] font-bold uppercase tracking-wider text-muted-foreground">Tempo Turno</p>
               </div>
               <p className="text-2xl font-headline font-black text-foreground tabular-nums tracking-tight">
                 {formatTime(elapsed)}
               </p>
-              <p className="text-[9px] text-muted-foreground font-medium mt-0.5">Tempo total online</p>
+              <p className="text-[0.5625rem] text-muted-foreground font-medium mt-0.5">Tempo total online</p>
             </Card>
 
             <Card className={cn(
@@ -500,7 +534,7 @@ export default function ShiftPage() {
                     ? (currentSession.isPaused ? "text-amber-500" : "text-primary animate-pulse") 
                     : "text-muted-foreground"
                 )} />
-                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Tempo Produtivo</p>
+                <p className="text-[0.625rem] font-bold uppercase tracking-wider text-muted-foreground">Tempo Produtivo</p>
               </div>
               <p className={cn(
                 "text-2xl font-headline font-black tabular-nums tracking-tight",
@@ -510,7 +544,7 @@ export default function ShiftPage() {
               )}>
                 {formatTime(sessionElapsed)}
               </p>
-              <p className="text-[9px] text-muted-foreground font-medium mt-0.5">
+              <p className="text-[0.5625rem] text-muted-foreground font-medium mt-0.5">
                 {currentSession.isActive 
                   ? (currentSession.isPaused ? "Corrida em pausa" : "Em corrida agora")
                   : "Nenhuma corrida ativa"}
@@ -519,7 +553,7 @@ export default function ShiftPage() {
           </div>
 
           {/* TELEMETRY HUD & SPEEDOMETER */}
-          <Card className="rounded-3xl border border-border/80 hud-panel overflow-hidden">
+          <Card className="rounded-3xl border border-border/80 hud-panel overflow-hidden lg:col-span-1">
             <CardHeader className="p-4 pb-2 flex-row items-center justify-between border-b border-border/40">
               <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-primary" />
@@ -527,7 +561,7 @@ export default function ShiftPage() {
               </CardTitle>
 
               {overlayEnabled && (
-                <span className="text-[10px] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full border border-blue-500/20">
+                <span className="text-[0.625rem] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full border border-blue-500/20">
                   Overlay Ativo
                 </span>
               )}
@@ -536,7 +570,7 @@ export default function ShiftPage() {
             <CardContent className="p-4 sm:p-5 space-y-4">
               {/* SPEEDOMETER DISPLAY */}
               <div className="relative py-4 px-6 rounded-2xl bg-secondary/40 border border-border/60 text-center flex flex-col items-center justify-center">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">
+                <p className="text-[0.625rem] font-bold uppercase tracking-widest text-muted-foreground mb-1">
                   Velocidade Atual
                 </p>
                 <div className="flex items-baseline justify-center gap-1.5">
@@ -547,7 +581,7 @@ export default function ShiftPage() {
                     km/h
                   </span>
                 </div>
-                <div className="mt-2 flex items-center gap-2 text-[10px] text-muted-foreground font-mono">
+                <div className="mt-2 flex items-center gap-2 text-[0.625rem] text-muted-foreground font-mono">
                   <span>LAT: {location?.latitude ? location.latitude.toFixed(4) : "—"}</span>
                   <span>·</span>
                   <span>LNG: {location?.longitude ? location.longitude.toFixed(4) : "—"}</span>
@@ -558,7 +592,7 @@ export default function ShiftPage() {
               <div className="grid grid-cols-2 gap-3 text-center">
                 <div className="p-3.5 rounded-2xl bg-secondary/50 border border-border/50">
                   <Car className="w-5 h-5 mx-auto mb-1.5 text-muted-foreground" />
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Distância Total</p>
+                  <p className="text-[0.625rem] font-bold uppercase tracking-wider text-muted-foreground">Distância Total</p>
                   <p className="text-xl font-headline font-black text-foreground tabular-nums">
                     {shiftDistance.toFixed(2)} <span className="text-xs font-normal text-muted-foreground">km</span>
                   </p>
@@ -573,7 +607,7 @@ export default function ShiftPage() {
                     : "bg-secondary/50 border-border/50"
                 )}>
                   <Timer className={cn("w-5 h-5 mx-auto mb-1.5", currentSession.isActive ? "text-primary" : "text-muted-foreground")} />
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Distância Produtiva</p>
+                  <p className="text-[0.625rem] font-bold uppercase tracking-wider text-muted-foreground">Distância Produtiva</p>
                   <p className={cn(
                     "text-xl font-headline font-black tabular-nums",
                     currentSession.isActive ? "text-primary" : "text-foreground"
@@ -586,26 +620,31 @@ export default function ShiftPage() {
           </Card>
 
           {/* ACTION BUTTONS */}
-          <div className="space-y-3 pt-2">
+          <div className="space-y-3 pt-2 lg:col-span-1">
             <Button
               onClick={handleOverlayToggle}
+              disabled={!overlayStateLoaded}
               variant="outline"
               className={cn(
                 "w-full h-12 rounded-2xl font-bold text-xs uppercase tracking-wider transition-all",
                 overlayEnabled
-                  ? "bg-blue-600 text-white hover:bg-blue-700 border-blue-600 shadow-md shadow-blue-600/20"
-                  : "border-border/80 hover:bg-secondary"
+                  ? "bg-blue-600 text-white [@media(hover:hover)]:hover:bg-blue-700 border-blue-600 shadow-md shadow-blue-600/20 active:bg-blue-700"
+                  : "border-border/80 [@media(hover:hover)]:hover:bg-secondary active:bg-secondary"
               )}
             >
               <Eye className="w-4 h-4 mr-2" />
-              {overlayEnabled ? "Desativar Floating Overlay" : "Ativar Floating Overlay"}
+              {!overlayStateLoaded
+                ? "Verificando overlay..."
+                : overlayEnabled
+                  ? "Desativar Floating Overlay"
+                  : "Ativar Floating Overlay"}
             </Button>
 
             {!currentSession.isActive ? (
               <Button 
                 onClick={startWorkSession} 
                 disabled={loading || !isGpsActive} 
-                className="w-full h-16 rounded-2xl font-headline font-black text-base gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/20 active:scale-[0.98] transition-all"
+                className="w-full h-16 rounded-2xl font-headline font-black text-base gap-2 bg-primary [@media(hover:hover)]:hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/20 active:scale-[0.98] transition-all"
               >
                 <Timer className="w-5 h-5 mr-1" />
                 INICIAR TRABALHO
@@ -618,8 +657,8 @@ export default function ShiftPage() {
                   className={cn(
                     "h-16 rounded-2xl font-bold text-sm gap-2 transition-all",
                     currentSession.isPaused 
-                      ? "border-primary text-primary hover:bg-primary/10" 
-                      : "border-amber-500/50 text-amber-500 hover:bg-amber-500/10"
+                      ? "border-primary text-primary [@media(hover:hover)]:hover:bg-primary/10 active:bg-primary/10"
+                      : "border-amber-500/50 text-amber-500 [@media(hover:hover)]:hover:bg-amber-500/10 active:bg-amber-500/10"
                   )}
                 >
                   {currentSession.isPaused ? <Play className="w-5 h-5 fill-current" /> : <Pause className="w-5 h-5 fill-current" />}
@@ -628,7 +667,7 @@ export default function ShiftPage() {
                 
                 <Button 
                   onClick={() => setShowFinishDialog(true)} 
-                  className="h-16 rounded-2xl font-bold text-sm gap-2 bg-destructive/90 hover:bg-destructive text-destructive-foreground shadow-md transition-all" 
+                  className="h-16 rounded-2xl font-bold text-sm gap-2 bg-destructive/90 [@media(hover:hover)]:hover:bg-destructive active:bg-destructive text-destructive-foreground shadow-md transition-all"
                   disabled={currentSession.isPaused}
                 >
                   <StopCircle className="w-5 h-5" />
@@ -641,7 +680,7 @@ export default function ShiftPage() {
               onClick={finishShift} 
               disabled={currentSession.isActive || loading} 
               variant="ghost" 
-              className="w-full h-12 rounded-2xl font-bold text-xs uppercase tracking-wider text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+              className="w-full h-12 rounded-2xl font-bold text-xs uppercase tracking-wider text-muted-foreground [@media(hover:hover)]:hover:text-destructive [@media(hover:hover)]:hover:bg-destructive/10 active:text-destructive active:bg-destructive/10 transition-colors"
             >
               <StopCircle className="w-4 h-4 mr-2" />
               Finalizar Turno Completo
@@ -652,7 +691,7 @@ export default function ShiftPage() {
 
       {/* FINISH SESSION MODAL */}
       <Dialog open={showFinishDialog} onOpenChange={setShowFinishDialog}>
-        <DialogContent className="max-w-[90vw] rounded-3xl">
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-lg rounded-3xl">
           <DialogHeader>
             <DialogTitle className="font-headline text-xl font-black">Finalizar Sessão de Trabalho</DialogTitle>
             <DialogDescription>
