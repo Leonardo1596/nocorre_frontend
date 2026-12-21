@@ -15,10 +15,10 @@
       </SelectionState>
       <SelectionState runConfigName="androidTest">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-12-20T06:49:23.715648432Z">
+        <DropdownSelection timestamp="2026-12-21T06:00:57.672686967Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="LocalEmulator" identifier="path=/mnt/HD_1TB/DC6258FF6258E036/Android/avd/Pixel_10.avd" />
+              <DeviceId pluginId="PhysicalDevice" identifier="serial=ZF523BW787" />
             </handle>
           </Target>
         </DropdownSelection>
