@@ -6,6 +6,7 @@ import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DualThresholdSlider } from '@/components/ui/dual-threshold-slider';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -110,9 +111,25 @@ export default function SettingsPage() {
   const [accessibilityServiceEnabled, setAccessibilityServiceEnabled] = useState<boolean | null>(null);
   const [refreshingOverlayPermissions, setRefreshingOverlayPermissions] = useState(false);
   const [permissionAction, setPermissionAction] = useState<'overlay' | 'accessibility' | null>(null);
-  const [minRating, setMinRating] = useState<number>(4.85);
-  const [minPricePerKm, setMinPricePerKm] = useState<number>(2.20);
-  const [minHourlyRate, setMinHourlyRate] = useState<number>(40.00);
+  const minRating = 4.85;
+  const [pricePerKmThresholds, setPricePerKmThresholds] = useState<[number, number]>(() => {
+    if (typeof window === 'undefined') return [1.98, 2.20];
+    const oldGreen = Number(localStorage.getItem('nocorre_min_price_per_km'));
+    const redRaw = localStorage.getItem('nocorre_red_price_per_km');
+    const red = redRaw === null ? Number.NaN : Number(redRaw);
+    const green = Number(localStorage.getItem('nocorre_green_price_per_km'));
+    const greenValue = Number.isFinite(green) && green > 0 ? green : Number.isFinite(oldGreen) && oldGreen > 0 ? oldGreen : 2.20;
+    return [Number.isFinite(red) && red >= 0 ? red : Math.max(0, greenValue * 0.9), greenValue];
+  });
+  const [hourlyRateThresholds, setHourlyRateThresholds] = useState<[number, number]>(() => {
+    if (typeof window === 'undefined') return [36, 40];
+    const oldGreen = Number(localStorage.getItem('nocorre_min_hourly_rate'));
+    const redRaw = localStorage.getItem('nocorre_red_hourly_rate');
+    const red = redRaw === null ? Number.NaN : Number(redRaw);
+    const green = Number(localStorage.getItem('nocorre_green_hourly_rate'));
+    const greenValue = Number.isFinite(green) && green > 0 ? green : Number.isFinite(oldGreen) && oldGreen > 0 ? oldGreen : 40;
+    return [Number.isFinite(red) && red >= 0 ? red : Math.max(0, greenValue * 0.9), greenValue];
+  });
 
   // Diálogo para Adicionar Novo Item de Manutenção
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -315,6 +332,23 @@ export default function SettingsPage() {
       console.warn('Não foi possível sincronizar a preferência de overlay:', error);
     });
   }, [overlayEnabled]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('nocorre_red_price_per_km', String(pricePerKmThresholds[0]));
+      localStorage.setItem('nocorre_green_price_per_km', String(pricePerKmThresholds[1]));
+      localStorage.setItem('nocorre_red_hourly_rate', String(hourlyRateThresholds[0]));
+      localStorage.setItem('nocorre_green_hourly_rate', String(hourlyRateThresholds[1]));
+    }
+    NativeGps.setRideOfferCriteria({
+      redPricePerKm: pricePerKmThresholds[0],
+      greenPricePerKm: pricePerKmThresholds[1],
+      redHourlyRate: hourlyRateThresholds[0],
+      greenHourlyRate: hourlyRateThresholds[1],
+    }).catch((error) => {
+      console.warn('Não foi possível sincronizar os critérios de oferta:', error);
+    });
+  }, [pricePerKmThresholds, hourlyRateThresholds]);
 
   // Cálculos locais em tempo real
   const fuelCostPerKm = useMemo(() => {
@@ -1185,7 +1219,7 @@ export default function SettingsPage() {
             </div>
           </Card>
 
-          {/* ESPAÇO PREPARADO: CONFIGURAÇÃO DE RATING & FILTROS DE CORRIDA */}
+          {/* CRITÉRIOS DO SEMÁFORO DE OFERTAS */}
           <Card className="rounded-3xl border border-primary/20 bg-card/80 p-5 shadow-sm space-y-4 relative overflow-hidden lg:col-span-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -1194,13 +1228,13 @@ export default function SettingsPage() {
                 </div>
                 <div>
                   <h3 className="text-xs font-bold text-foreground uppercase tracking-widest font-headline">
-                    Critérios & Rating de Corridas
+                    Critérios e rating de corridas
                   </h3>
                   <p className="text-[0.6875rem] text-muted-foreground">Filtro inteligente de chamadas</p>
                 </div>
               </div>
               <span className="text-[0.5625rem] uppercase font-black px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
-                Em breve
+                  Semáforo ativo
               </span>
             </div>
 
@@ -1208,7 +1242,7 @@ export default function SettingsPage() {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground font-medium flex items-center gap-1">
-                    <Star className="w-3.5 h-3.5 text-amber-400" /> Nota Mínima do Passageiro
+                    <Star className="w-3.5 h-3.5 text-amber-400" /> Nota mínima do passageiro
                   </span>
                   <span className="font-bold text-foreground tabular-nums">{minRating.toFixed(2)} ★</span>
                 </div>
@@ -1218,46 +1252,51 @@ export default function SettingsPage() {
                   min="4.0" 
                   max="5.0"
                   value={minRating}
-                  onChange={(e) => setMinRating(Number(e.target.value))}
+                  disabled
                   className="h-10 rounded-xl bg-secondary/40 border-border/80 text-xs font-bold"
                 />
+                <p className="text-[0.625rem] text-muted-foreground">Indisponível: a oferta capturada não fornece a nota do passageiro.</p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-5">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-muted-foreground font-medium flex items-center gap-1">
-                      <CircleDollarSign className="w-3.5 h-3.5 text-emerald-400" /> Min R$/KM
+                      <CircleDollarSign className="w-3.5 h-3.5 text-emerald-400" /> Ganho por quilômetro
                     </span>
+                    <span className="font-bold text-foreground tabular-nums">R$ {pricePerKmThresholds[0].toFixed(2)} – R$ {pricePerKmThresholds[1].toFixed(2)}</span>
                   </div>
-                  <Input 
-                    type="number" 
-                    step="0.10" 
-                    value={minPricePerKm}
-                    onChange={(e) => setMinPricePerKm(Number(e.target.value))}
-                    className="h-10 rounded-xl bg-secondary/40 border-border/80 text-xs font-bold"
+                  <DualThresholdSlider
+                    min={0}
+                    max={10}
+                    step={0.1}
+                    values={pricePerKmThresholds}
+                    onValueChange={setPricePerKmThresholds}
+                    formatValue={(value) => `R$ ${value.toFixed(2)}/km`}
                   />
                 </div>
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-muted-foreground font-medium flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-primary" /> Min R$/Hora
+                      <Clock className="w-3.5 h-3.5 text-primary" /> Ganho por hora
                     </span>
+                    <span className="font-bold text-foreground tabular-nums">R$ {hourlyRateThresholds[0].toFixed(0)} – R$ {hourlyRateThresholds[1].toFixed(0)}</span>
                   </div>
-                  <Input 
-                    type="number" 
-                    step="5" 
-                    value={minHourlyRate}
-                    onChange={(e) => setMinHourlyRate(Number(e.target.value))}
-                    className="h-10 rounded-xl bg-secondary/40 border-border/80 text-xs font-bold"
+                  <DualThresholdSlider
+                    min={0}
+                    max={200}
+                    step={1}
+                    values={hourlyRateThresholds}
+                    onValueChange={setHourlyRateThresholds}
+                    formatValue={(value) => `R$ ${value.toFixed(0)}/h`}
                   />
                 </div>
               </div>
             </div>
 
             <p className="text-[0.625rem] text-muted-foreground/80 leading-relaxed italic border-t border-border/40 pt-2.5">
-              💡 Esses critérios serão integrados nas próximas atualizações para alertar você visualmente no overlay quando uma corrida não atingir suas metas mínimas.
+              💡 Abaixo do marcador vermelho a oferta fica vermelha; entre os marcadores fica amarela; acima do marcador verde fica verde. A nota do passageiro ainda não é capturada pela oferta.
             </p>
           </Card>
         </div>

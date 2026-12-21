@@ -72,6 +72,10 @@ public class NativeGpsPlugin extends Plugin {
             "NativeGpsPlugin";
     private static final String OVERLAY_PREFS = "overlay_settings";
     private static final String KEY_UBER_OVERLAY_ENABLED = "uber_overlay_enabled";
+    private static final String KEY_RED_PRICE_PER_KM = "red_price_per_km";
+    private static final String KEY_GREEN_PRICE_PER_KM = "green_price_per_km";
+    private static final String KEY_RED_HOURLY_RATE = "red_hourly_rate";
+    private static final String KEY_GREEN_HOURLY_RATE = "green_hourly_rate";
 
 
     private LocationRepository locationRepository;
@@ -942,6 +946,29 @@ public void stopGps(
         if (!enabled) {
             getContext().stopService(new Intent(getContext(), UberOverlayService.class));
         }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void setRideOfferCriteria(PluginCall call) {
+        double redPricePerKm = call.getDouble("redPricePerKm", 1.98);
+        double greenPricePerKm = call.getDouble("greenPricePerKm", 2.20);
+        double redHourlyRate = call.getDouble("redHourlyRate", 36.0);
+        double greenHourlyRate = call.getDouble("greenHourlyRate", 40.0);
+
+        if (redPricePerKm < 0 || greenPricePerKm <= redPricePerKm
+                || redHourlyRate < 0 || greenHourlyRate <= redHourlyRate) {
+            call.reject("Critérios de oferta inválidos");
+            return;
+        }
+
+        getContext().getSharedPreferences(OVERLAY_PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putFloat(KEY_RED_PRICE_PER_KM, (float) redPricePerKm)
+                .putFloat(KEY_GREEN_PRICE_PER_KM, (float) greenPricePerKm)
+                .putFloat(KEY_RED_HOURLY_RATE, (float) redHourlyRate)
+                .putFloat(KEY_GREEN_HOURLY_RATE, (float) greenHourlyRate)
+                .apply();
         call.resolve();
     }
 

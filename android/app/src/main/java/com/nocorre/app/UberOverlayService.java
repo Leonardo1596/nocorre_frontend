@@ -32,6 +32,7 @@ public class UberOverlayService extends Service {
     private TextView tvTripDetails;
     private TextView tvFareValue;
     private TextView tvNetValue;
+    private TextView tvOfferStatus;
     private View indicatorKm;
     private View indicatorHora;
 
@@ -64,6 +65,7 @@ public class UberOverlayService extends Service {
             tvTripDetails = overlayView.findViewById(R.id.tvTripDetails);
             tvFareValue = overlayView.findViewById(R.id.tvFareValue);
             tvNetValue = overlayView.findViewById(R.id.tvNetValue);
+            tvOfferStatus = overlayView.findViewById(R.id.tvOfferStatus);
             indicatorKm = overlayView.findViewById(R.id.indicatorKm);
             indicatorHora = overlayView.findViewById(R.id.indicatorHora);
 
@@ -154,6 +156,38 @@ public class UberOverlayService extends Service {
                 double ganhoKm = (totalKm > 0) ? (fare / totalKm) : 0;
                 double ganhoHora = (totalMinutes > 0) ? (fare / (totalMinutes / 60.0)) : 0;
 
+                android.content.SharedPreferences offerPrefs = getSharedPreferences("overlay_settings", MODE_PRIVATE);
+                double redPricePerKm = offerPrefs.getFloat("red_price_per_km", 1.98f);
+                double greenPricePerKm = offerPrefs.getFloat("green_price_per_km", 2.20f);
+                double redHourlyRate = offerPrefs.getFloat("red_hourly_rate", 36.0f);
+                double greenHourlyRate = offerPrefs.getFloat("green_hourly_rate", 40.0f);
+                int kmStatus = evaluateMetric(ganhoKm, totalKm > 0, redPricePerKm, greenPricePerKm);
+                int hourlyStatus = evaluateMetric(ganhoHora, totalMinutes > 0, redHourlyRate, greenHourlyRate);
+                int overallStatus = Math.max(kmStatus, hourlyStatus);
+
+                int green = Color.parseColor("#00E676");
+                int amber = Color.parseColor("#FFC107");
+                int red = Color.parseColor("#FF5252");
+                int muted = Color.parseColor("#94A3B8");
+                setIndicatorColor(indicatorKm, colorForStatus(kmStatus, green, amber, red, muted));
+                setIndicatorColor(indicatorHora, colorForStatus(hourlyStatus, green, amber, red, muted));
+                if (tvOfferStatus != null) {
+                    String statusText;
+                    if (overallStatus == 0) {
+                        statusText = "BOA OFERTA · ACIMA DAS METAS";
+                    } else if (overallStatus == 1) {
+                        statusText = "ATENÇÃO · ENTRE OS LIMITES";
+                    } else if (overallStatus == 2) {
+                        statusText = "ABAIXO DA META · AVALIE RECUSAR";
+                    } else {
+                        statusText = "SEM DADOS SUFICIENTES PARA AVALIAR";
+                    }
+                    int statusColor = colorForStatus(overallStatus, green, amber, red, muted);
+                    tvOfferStatus.setText(statusText);
+                    tvOfferStatus.setTextColor(statusColor);
+                    tvOfferStatus.setBackgroundColor(Color.argb(30, Color.red(statusColor), Color.green(statusColor), Color.blue(statusColor)));
+                }
+
                 if (tvKmValue != null) {
                     if (ganhoKm > 0) {
                         tvKmValue.setText(String.format(Locale.GERMANY, "R$ %.2f", ganhoKm));
@@ -212,28 +246,35 @@ public class UberOverlayService extends Service {
                     }
                 });
 
-                // Cor padrão única para todo o overlay (Verde #00E676)
-                int defaultGreen = Color.parseColor("#00E676");
-
                 if (uberOverlayCard != null && uberOverlayCard.getBackground() instanceof GradientDrawable) {
                     GradientDrawable bg = (GradientDrawable) uberOverlayCard.getBackground();
-                    bg.setStroke(dpToPx(3), defaultGreen);
-                }
-
-                if (indicatorKm != null && indicatorKm.getBackground() instanceof GradientDrawable) {
-                    GradientDrawable indBg = (GradientDrawable) indicatorKm.getBackground();
-                    indBg.setColor(defaultGreen);
-                }
-
-                if (indicatorHora != null && indicatorHora.getBackground() instanceof GradientDrawable) {
-                    GradientDrawable indBg = (GradientDrawable) indicatorHora.getBackground();
-                    indBg.setColor(defaultGreen);
+                    bg.setStroke(dpToPx(3), colorForStatus(overallStatus, green, amber, red, muted));
                 }
 
             } catch (Exception e) {
                 Log.e(TAG, "Erro calculando corrida", e);
             }
         });
+    }
+
+    private int evaluateMetric(double value, boolean available, double redThreshold, double greenThreshold) {
+        if (!available) return -1;
+        if (value >= greenThreshold) return 0;
+        if (value >= redThreshold) return 1;
+        return 2;
+    }
+
+    private int colorForStatus(int status, int green, int amber, int red, int muted) {
+        if (status == 0) return green;
+        if (status == 1) return amber;
+        if (status == 2) return red;
+        return muted;
+    }
+
+    private void setIndicatorColor(View indicator, int color) {
+        if (indicator != null && indicator.getBackground() instanceof GradientDrawable) {
+            ((GradientDrawable) indicator.getBackground()).setColor(color);
+        }
     }
 
     private int extractMinutes(String time) {
@@ -274,6 +315,7 @@ public class UberOverlayService extends Service {
         tvTripDetails = null;
         tvFareValue = null;
         tvNetValue = null;
+        tvOfferStatus = null;
         indicatorKm = null;
         indicatorHora = null;
         windowManager = null;

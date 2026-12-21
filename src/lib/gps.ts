@@ -27,6 +27,13 @@ export interface UberTrip {
   destination: string | null;
 }
 
+export interface RideOfferCriteria {
+  redPricePerKm: number;
+  greenPricePerKm: number;
+  redHourlyRate: number;
+  greenHourlyRate: number;
+}
+
 export interface NativeGpsPlugin {
   startGps(): Promise<void>;
   stopGps(): Promise<void>;
@@ -64,6 +71,7 @@ export interface NativeGpsPlugin {
   }>;
   setCostPerKm(options: { costPerKm: number; token?: string }): Promise<void>;
   getCostPerKm(): Promise<{ costPerKm: number }>;
+  setRideOfferCriteria(options: RideOfferCriteria): Promise<void>;
   showUberOverlay(
     trip: UberTrip
   ): Promise<void>;
@@ -231,6 +239,12 @@ export class NativeGpsWeb extends WebPlugin implements NativeGpsPlugin {
       if (saved) return { costPerKm: parseFloat(saved) };
     }
     return { costPerKm: 0.65 };
+  }
+
+  async setRideOfferCriteria(options: RideOfferCriteria): Promise<void> {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('nocorre_ride_offer_criteria', JSON.stringify(options));
+    }
   }
 
   async showUberOverlay(_trip: UberTrip): Promise<void> {}
